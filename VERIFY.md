@@ -68,8 +68,13 @@ and attach `main.log`.
 2. Click any line. ✅ Playback jumps there.
 3. **Sync offset** → press + a few times. ✅ Highlight shifts later. Skip away and come back:
    ✅ the offset is remembered for that track. Click the value to reset to 0.
-4. Now Playing → mic button next to the controls. ✅ Big lyrics mode with the art on the left.
-5. Play something obscure or instrumental. ✅ "No lyrics found" (or plain, unsynced YouTube lyrics).
+4. Now Playing → mic button next to the controls. ✅ The art pane glides to the left and shrinks while the
+   lyrics fade and slide in (no jump). Click the mic again: ✅ it animates back to the centered layout.
+5. In big lyrics mode, hover the gap between the art pane and the lyrics. ✅ A thin accent line appears and the
+   cursor becomes ↔. Drag it left/right: ✅ the art pane and art resize live, lyrics take the rest.
+   Double-click the line: ✅ back to the default width. Restart the app: ✅ your width is kept.
+   Tab to the line and use ← / → (Shift for bigger steps). ✅ Same resizing from the keyboard.
+6. Play something obscure or instrumental. ✅ "No lyrics found" (or plain, unsynced YouTube lyrics).
 
 ## 6. Themes and zoom
 
@@ -98,8 +103,9 @@ Discord **desktop** app must be running.
 3. Turn off **Settings → Window & startup → Close to tray**, close the window. ✅ App quits.
 4. **Ctrl + Q** in the window. ✅ Quits for real.
 5. Mini player: tray menu → Mini player, or the player-bar button, or **Ctrl + Shift + M**.
-   ✅ Small always-on-top window with art, title, controls, seek. Drag it somewhere, close and reopen:
-   ✅ same place.
+   ✅ Small always-on-top window with art, title, controls, seek. Click like, previous, play/pause, next,
+   the seek bar, the open and close buttons: ✅ each works on the first click. Drag it by the artwork or
+   title somewhere, close and reopen: ✅ same place.
 
 ## 9. Media keys and Windows media controls
 

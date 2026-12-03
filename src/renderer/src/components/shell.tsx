@@ -194,7 +194,7 @@ export function Ring({ size, stroke, value, children, onSeek }: { size: number; 
   return (
     <div className="ring" style={{ width: size, height: size }}>
       {children}
-      <svg width={size} height={size} onPointerDown={onSeek ? seek : undefined} className={onSeek ? 'seekable' : ''}>
+      <svg width="100%" height="100%" viewBox={`0 0 ${size} ${size}`} onPointerDown={onSeek ? seek : undefined} className={onSeek ? 'seekable' : ''}>
         <defs>
           <linearGradient id={`rg${size}`} x1="0" y1="0" x2="1" y2="1">
             <stop offset="0%" stopColor="var(--accent)" />

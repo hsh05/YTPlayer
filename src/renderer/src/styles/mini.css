@@ -32,7 +32,9 @@ body,
   z-index: -1;
   transition: background-image var(--dur-slow) var(--ease);
 }
-.mini::after {
+/* ::before, not ::after: Chromium applies app-region areas in document order, so a full-size
+   layer after the buttons would turn them back into drag areas and swallow every click. */
+.mini::before {
   content: '';
   position: absolute;
   inset: 0;

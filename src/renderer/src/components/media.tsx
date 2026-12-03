@@ -13,7 +13,7 @@ export function Art({ src, size, round, className = '' }: { src?: string; size: 
   return (
     <div className={`art ${round ? 'round' : ''} ${className}`} style={{ width: size, height: size }}>
       {src && !failed ? (
-        <img src={sized(src, Math.min(544, Math.round(size * devicePixelRatio)))} alt="" loading={size >= 100 ? 'lazy' : 'eager'} draggable={false} onError={() => setFailed(true)} />
+        <img src={sized(src, Math.min(544, Math.ceil((size * devicePixelRatio) / 96) * 96))} alt="" loading={size >= 100 ? 'lazy' : 'eager'} draggable={false} onError={() => setFailed(true)} />
       ) : (
         <Music size={size * 0.38} />
       )}

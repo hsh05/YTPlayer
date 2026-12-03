@@ -36,6 +36,48 @@ export async function devShots(win: BrowserWindow, dir: string): Promise<void> {
     ['signinPaste', `[...document.querySelectorAll('.signin button')].find((b)=>b.textContent.includes('browser'))?.click()`, 1500],
     ['signinError', `(()=>{const t=document.querySelector('.signin-textarea');const set=Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype,'value').set;set.call(t,'accept: */*\\ncookie: PREF=f6=40000000');t.dispatchEvent(new Event('input',{bubbles:true}));setTimeout(()=>document.querySelector('.signin-actions .btn.primary').click(),200)})()`, 2500]
   ];
+  if (process.env.YTP_SHOT_STEPS === 'np') {
+    // Now Playing → lyrics mode transition (mid-animation frames) and the resizable divider.
+    const drag = (from: number, to: number): string =>
+      `(()=>{const d=document.querySelector('.np-divider');const r=d.getBoundingClientRect();const y=r.top+r.height/2;const o={bubbles:true,pointerId:1,button:0,clientY:y};d.dispatchEvent(new PointerEvent('pointerdown',{...o,clientX:${from}}));for(let i=1;i<=10;i++)d.dispatchEvent(new PointerEvent('pointermove',{...o,clientX:${from}+(${to}-${from})*i/10}));d.dispatchEvent(new PointerEvent('pointerup',{...o,clientX:${to}}));})()`;
+    const np: [string, string, number][] = [
+      ['np0search', `localStorage.removeItem('ytp.nowPlaying.split'); __ytp.router.go({name:'search', q:'laufey clockwork'})`, 7000],
+      ['np1now', `document.querySelector('.search-songs .track-row')?.dispatchEvent(new MouseEvent('dblclick',{bubbles:true})); setTimeout(()=>__ytp.router.go({name:'now'}),1500)`, 9000],
+      ['np2anim150', `document.querySelector('[aria-label="Lyrics mode"]')?.click()`, 150],
+      ['np3anim350', '', 200],
+      ['np4lyrics', '', 2500],
+      ['np5wide', drag(460, 760), 1200],
+      ['np6narrow', drag(760, 200), 1200],
+      ['np7close150', `document.querySelector('[aria-label="Lyrics mode"]')?.click()`, 150],
+      ['np8closed', '', 1500],
+      ['np9reopen', `document.querySelector('[aria-label="Lyrics mode"]')?.click()`, 1500]
+    ];
+    for (const [name, code, ms] of np) {
+      if (code) await js(code).catch((e) => log.warn(`[devshot] step ${name} failed`, e));
+      await wait(ms);
+      await shot(name);
+    }
+    console.log('DEVSHOT_DONE', await js(`localStorage.getItem('ytp.nowPlaying.split') + ' ' + __ytp.player.getSnapshot().track?.title`));
+    return;
+  }
+  if (process.env.YTP_SHOT_STEPS === 'mini') {
+    // Opens the mini player and leaves it up for manual click testing.
+    const m = openMini();
+    m.on('closed', () => console.log('MINI_CLOSED'));
+    await wait(3000);
+    // Park it off-screen; hit-testing is checked with WM_NCHITTEST, not real clicks.
+    m.setPosition(-3000, -3000);
+    await wait(500);
+    const rects = await m.webContents.executeJavaScript(
+      `JSON.stringify([...document.querySelectorAll('button, input')].map((e) => { const r = e.getBoundingClientRect(); return { label: e.getAttribute('aria-label'), x: Math.round(r.x + r.width / 2), y: Math.round(r.y + r.height / 2) }; }))`
+    );
+    const hwnd = m.getNativeWindowHandle();
+    const handle = hwnd.length >= 8 ? hwnd.readBigUInt64LE(0).toString() : String(hwnd.readUInt32LE(0));
+    console.log('MINI_INFO', JSON.stringify({ hwnd: handle, bounds: m.getBounds(), content: m.getContentBounds(), rects: JSON.parse(rects as string) }));
+    await wait(Number(process.env.YTP_SHOT_WAIT ?? 90_000));
+    console.log('DEVSHOT_DONE');
+    return;
+  }
   if (process.env.YTP_SHOT_STEPS === 'signin') {
     for (const [name, code, ms] of signin) {
       if (code) await js(code).catch((e) => log.warn(`[devshot] step ${name} failed`, e));

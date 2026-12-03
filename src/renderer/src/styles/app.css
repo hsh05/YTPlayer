@@ -1126,24 +1126,31 @@ input[type='range'].slider::-webkit-slider-thumb {
 }
 
 /* ============ now playing ============ */
+/* Flex, not grid: flex-grow animates smoothly from 0, so the lyrics pane can grow in while the
+   art pane slides left and shrinks. */
 .nowplaying {
   height: calc(100vh - var(--tb-h) - var(--pb-h) - 70px);
   min-height: 460px;
-  display: grid;
-  grid-template-columns: 1fr;
+  display: flex;
   align-items: center;
-  justify-items: center;
-  transition: grid-template-columns var(--dur-slow) var(--ease);
+  justify-content: center;
 }
 .np-left {
+  flex: none;
   display: flex;
   flex-direction: column;
   align-items: center;
   gap: 22px;
   width: min(560px, 100%);
+  transition: width var(--dur-slow) var(--ease);
 }
 .np-art {
   box-shadow: 0 30px 80px rgba(0, 0, 0, 0.5);
+  transition:
+    width var(--dur-slow) var(--ease),
+    height var(--dur-slow) var(--ease);
+}
+.nowplaying .ring {
   transition:
     width var(--dur-slow) var(--ease),
     height var(--dur-slow) var(--ease);
@@ -1157,6 +1164,7 @@ input[type='range'].slider::-webkit-slider-thumb {
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
+  transition: font-size var(--dur-slow) var(--ease);
 }
 .np-sub {
   color: var(--text-dim);
@@ -1174,12 +1182,8 @@ input[type='range'].slider::-webkit-slider-thumb {
   justify-content: center;
   gap: 10px;
 }
-.nowplaying.lyrics-mode {
-  grid-template-columns: minmax(300px, 380px) 1fr;
-  gap: 40px;
-}
 .nowplaying.lyrics-mode .np-left {
-  width: 100%;
+  width: var(--np-split, 380px);
 }
 .nowplaying.lyrics-mode .np-meta h1 {
   font-size: 22px;
@@ -1188,11 +1192,83 @@ input[type='range'].slider::-webkit-slider-thumb {
   gap: 6px;
 }
 .np-lyrics {
+  flex: 0 1 0;
   align-self: stretch;
-  width: 100%;
   min-width: 0;
   overflow: hidden;
-  animation: page-in var(--dur-slow) var(--ease);
+  opacity: 0;
+  transition:
+    flex-grow var(--dur-slow) var(--ease),
+    opacity var(--dur) var(--ease);
+}
+.nowplaying.lyrics-mode .np-lyrics {
+  flex-grow: 1;
+  opacity: 1;
+  transition:
+    flex-grow var(--dur-slow) var(--ease),
+    opacity var(--dur-slow) var(--ease) 120ms;
+}
+.np-lyrics-inner {
+  height: 100%;
+  transition: transform var(--dur-slow) var(--ease);
+  transform: translateX(40px);
+}
+.nowplaying.lyrics-mode .np-lyrics-inner {
+  transform: none;
+}
+
+/* Drag handle between the art pane and the lyrics: a wide invisible hit area with a thin line
+   that lights up on hover or while dragging. */
+.np-divider {
+  flex: none;
+  align-self: stretch;
+  width: 0;
+  margin: 40px 0;
+  position: relative;
+  cursor: col-resize;
+  touch-action: none;
+  outline: none;
+  pointer-events: none;
+  transition: width var(--dur-slow) var(--ease);
+}
+.nowplaying.lyrics-mode .np-divider {
+  width: 40px;
+  pointer-events: auto;
+}
+.np-divider::after {
+  content: '';
+  position: absolute;
+  top: 10%;
+  bottom: 10%;
+  left: 50%;
+  width: 2px;
+  margin-left: -1px;
+  border-radius: 2px;
+  background: var(--accent);
+  opacity: 0;
+  transform: scaleY(0.6);
+  box-shadow: 0 0 12px var(--accent);
+  transition:
+    opacity var(--dur) var(--ease),
+    transform var(--dur) var(--ease);
+}
+.np-divider:hover::after,
+.np-divider:focus-visible::after,
+.nowplaying.dragging .np-divider::after {
+  opacity: 0.8;
+  transform: none;
+}
+/* Follow the pointer exactly while dragging. */
+.nowplaying.dragging,
+.nowplaying.dragging * {
+  cursor: col-resize !important;
+  user-select: none;
+}
+.nowplaying.dragging .np-left,
+.nowplaying.dragging .ring,
+.nowplaying.dragging .np-art,
+.nowplaying.dragging .np-meta h1 {
+  transition: none;
 }
 
 /* ============ side panel ============ */
