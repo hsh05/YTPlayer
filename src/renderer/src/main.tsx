@@ -6,6 +6,7 @@ import './styles/app.css';
 import { App } from './App';
 import { player } from './player/PlayerService';
 import { initTheme } from './lib/theme';
+import { router } from './lib/router';
 
 initTheme();
 
@@ -25,6 +26,11 @@ addEventListener('keydown', (e) => {
       return;
     }
   }
+  if (e.ctrlKey && !e.altKey && e.key === ',') {
+    e.preventDefault();
+    router.go({ name: 'settings' });
+    return;
+  }
   if (typing || e.ctrlKey || e.altKey || e.metaKey) return;
   if (e.code === 'Space' && el.tagName !== 'BUTTON' && el.getAttribute('role') !== 'button') {
     e.preventDefault();
@@ -38,6 +44,5 @@ createRoot(document.getElementById('root')!).render(<App />);
 // Dev builds expose internals for the automated screenshot pass (src/main/devshot.ts).
 void window.ytp.app.info().then(async (i) => {
   if (!i.isDev) return;
-  const { router } = await import('./lib/router');
   (window as unknown as { __ytp: unknown }).__ytp = { router, player };
 });

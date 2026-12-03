@@ -1,0 +1,5 @@
+/* Optional extra CSS. @import and remote url() are stripped for safety. */
+.page-title {
+  text-shadow: 0 0 18px var(--accent);
+  letter-spacing: 0.02em;
+}

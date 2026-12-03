@@ -35,7 +35,9 @@ function notesText(n: unknown): string | undefined {
 export function initUpdater(onStatus: (s: UpdateStatus) => void): void {
   notify = onStatus;
   if (!app.isPackaged) return;
-  autoUpdater.logger = log;
+  // electron-updater's own errors include full HTTP headers; keep the log to one line each.
+  const first = (m: unknown): string => String((m as Error)?.message ?? m).split('\n')[0];
+  autoUpdater.logger = { info: (m: unknown) => log.info('[updater]', first(m)), warn: (m: unknown) => log.warn('[updater]', first(m)), error: () => {}, debug: () => {} };
   autoUpdater.autoDownload = true;
   autoUpdater.autoInstallOnAppQuit = true;
   autoUpdater.on('checking-for-update', () => set({ state: 'checking' }));
@@ -44,8 +46,9 @@ export function initUpdater(onStatus: (s: UpdateStatus) => void): void {
   autoUpdater.on('download-progress', (p) => set({ ...status, state: 'downloading', progress: Math.round(p.percent) }));
   autoUpdater.on('update-downloaded', (i) => set({ state: 'ready', version: i.version, notes: notesText(i.releaseNotes) ?? status.notes }));
   autoUpdater.on('error', (e) => {
-    log.warn('[updater]', e?.message);
-    if (status.state !== 'ready') set({ state: 'error', error: e?.message?.split('\n')[0] });
+    const msg = friendly(e);
+    log.warn('[updater] check failed:', msg);
+    if (status.state !== 'ready') set({ state: 'error', error: msg });
   });
   const auto = (): void => {
     if (getSettings().updates.autoCheck && status.state !== 'ready' && status.state !== 'downloading') void check();
@@ -54,12 +57,19 @@ export function initUpdater(onStatus: (s: UpdateStatus) => void): void {
   setInterval(auto, 6 * 3600_000).unref();
 }
 
+function friendly(e: unknown): string {
+  const m = String((e as Error)?.message ?? e);
+  if (/\b404\b/.test(m)) return 'No published release found (the GitHub repository must be public for updates)';
+  if (/ENOTFOUND|ECONNREFUSED|ETIMEDOUT|net::ERR/.test(m)) return 'Offline — will try again later';
+  return m.split('\n')[0].slice(0, 200);
+}
+
 export async function check(): Promise<UpdateStatus> {
   if (!app.isPackaged) return status;
   try {
     await autoUpdater.checkForUpdates();
   } catch (e) {
-    set({ state: 'error', error: (e as Error).message.split('\n')[0] });
+    set({ state: 'error', error: friendly(e) });
   }
   return status;
 }

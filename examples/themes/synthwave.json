@@ -1,0 +1,21 @@
+{
+  "id": "synthwave",
+  "name": "Synthwave",
+  "author": "you",
+  "dynamic": false,
+  "css": "synthwave.css",
+  "variables": {
+    "--bg": "#120420",
+    "--bg-elev": "rgba(40, 10, 60, 0.55)",
+    "--bg-elev-strong": "rgba(48, 14, 72, 0.88)",
+    "--text": "#fdf0ff",
+    "--text-dim": "#c9a7d9",
+    "--text-faint": "#8a6a9c",
+    "--accent": "#ff3cac",
+    "--accent-2": "#2bd2ff",
+    "--accent-contrast": "#120420",
+    "--radius": "6px",
+    "--radius-lg": "10px",
+    "--backdrop-gradient": "radial-gradient(1000px 600px at 50% 110%, rgba(255, 60, 172, 0.25), transparent 70%)"
+  }
+}

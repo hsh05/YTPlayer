@@ -89,6 +89,14 @@ export function createMainWindow(): BrowserWindow {
     const hidden = process.argv.includes('--hidden') && getSettings().startMinimized;
     if (!hidden) main?.show();
   });
+  // Ctrl+Q quits for real (closing the window only hides it to the tray).
+  main.webContents.on('before-input-event', (e, input) => {
+    if (input.type === 'keyDown' && input.control && !input.alt && !input.shift && input.key.toLowerCase() === 'q') {
+      e.preventDefault();
+      quitting = true;
+      app.quit();
+    }
+  });
   main.webContents.on('render-process-gone', (_e, d) => log.error('[window] renderer gone', d));
 
   const target = rendererUrl('index');
