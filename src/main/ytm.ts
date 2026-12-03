@@ -152,6 +152,15 @@ function idFromEndpoint(ep: any): { kind?: ItemKind; id?: string } {
   return {};
 }
 
+/** Search rows only carry the length as text ("Song • Artist • Album • 4:44"). */
+function durationFromText(i: any): number | undefined {
+  const parts = [txt(i.subtitle), ...(i.flex_columns ?? []).map((c: any) => txt(c?.title))].join(' • ');
+  const m = parts.match(/(?:^|[^\d:])((?:\d{1,2}:)?\d{1,2}:\d{2})(?![\d:])/g);
+  if (!m) return undefined;
+  const last = m[m.length - 1].replace(/^[^\d]/, '');
+  return last.split(':').reduce((a, n) => a * 60 + Number(n), 0) || undefined;
+}
+
 function trackFromListItem(i: any): Track | undefined {
   const videoId = i.id ?? i.video_id ?? i.endpoint?.payload?.videoId ?? i.overlay?.content?.endpoint?.payload?.videoId;
   if (!videoId) return undefined;
@@ -163,7 +172,7 @@ function trackFromListItem(i: any): Track | undefined {
     title: txt(i.title) || i.name || 'Unknown',
     artists: artists.length ? artists : [{ name: typeof i.author === 'string' ? i.author : txt(i.subtitle) || 'Unknown artist' }],
     album: i.album?.name ? { id: i.album.id, name: i.album.name } : undefined,
-    durationSec: i.duration?.seconds || undefined,
+    durationSec: i.duration?.seconds || durationFromText(i) || undefined,
     thumbnail: bestThumb(i.thumbnail ?? i.thumbnails),
     setVideoId: i.set_video_id ?? i.setVideoId,
     explicit: (i.badges ?? []).some((b: any) => /EXPLICIT/i.test(b.icon_type ?? '')) || undefined
@@ -220,6 +229,8 @@ const items = (arr: any): MediaItem[] => ((arr ?? []) as any[]).map(itemFromNode
 // ---------- auth / account ----------
 
 export async function authState(): Promise<AuthState> {
+  // Dev-only: browse signed-out to exercise the UI without an account. Never active in packaged builds.
+  if (!app.isPackaged && process.env.YTP_GUEST && !getCookie()) return { signedIn: true, account: { name: 'Guest (dev)', accountIndex: 0, selected: true } };
   if (!getCookie()) return { signedIn: false, expired };
   try {
     const c = await client();

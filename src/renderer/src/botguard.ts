@@ -1,5 +1,6 @@
 // Runs Google's BotGuard VM in a real Chromium page and mints WebPO tokens on request.
-import { BotGuardClient, getChallenge, type IntegrityTokenData } from 'bgutils-js/botguard';
+import { BotGuardClient, getChallenge } from 'bgutils-js/botguard';
+type IntegrityTokenData = Parameters<typeof import('bgutils-js/webpo').WebPoMinter.create>[0];
 import { WebPoMinter } from 'bgutils-js/webpo';
 import { buildURL, getHeaders } from 'bgutils-js/utils';
 
