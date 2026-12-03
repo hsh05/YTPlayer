@@ -10,7 +10,7 @@ changes reliably. Plan A was chosen. The reasons, with what was measured:
 | Stream resolution (youtubei.js 18, `YTMUSIC` client) | Pass. Opus 146 kbps resolved and deciphered in about 0.7–1.5 s |
 | Full-file access (seeking) | Pass, but only with a PO token (see below). Without one, Google returns 403 after about 1 MB |
 | Real `<audio>` playback in Chromium | Pass. Plays, seeks to 50%, and reaches `ended` |
-| URL longevity | Stream URLs carry `expire` (about 6 h). The player also re-resolves on a 403 and resumes at the same position |
+| URL longevity | Pass. A range request against the same URL still returned 206 after 11 minutes (automated test). URLs carry `expire` (about 6 h), and the player re-resolves on a 403 and resumes at the same position |
 | YouTube Music lyrics (unsynced) | Pass |
 | Sign-in, authenticated reads, writes, history | Implemented against youtubei.js's cookie auth. These checks need a real Google sign-in, so the user runs them (see `VERIFY.md`) |
 
