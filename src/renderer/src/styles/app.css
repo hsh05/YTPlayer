@@ -1940,3 +1940,85 @@ select option {
   overflow: auto;
 }
 
+
+/* sign in with a pasted browser session */
+.signin .btn.ghost.small {
+  margin: 0;
+  color: var(--text-dim);
+}
+.signin-paste {
+  z-index: 1;
+  width: min(620px, 100%);
+  max-height: calc(100vh - 220px);
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  text-align: left;
+  padding: 18px 20px;
+  border-radius: var(--radius-lg, 16px);
+  background: var(--bg-elev-strong);
+  border: 1px solid var(--border);
+  backdrop-filter: blur(24px);
+  box-shadow: var(--shadow);
+  animation: rise 280ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+.signin .signin-paste p {
+  max-width: none;
+}
+.signin-paste ol {
+  margin: 0;
+  padding-left: 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  color: var(--text-dim);
+  line-height: 1.5;
+}
+.signin-paste b {
+  color: var(--text);
+  font-weight: 600;
+}
+.signin-paste code,
+.signin-paste kbd {
+  font-family: ui-monospace, 'Cascadia Code', Consolas, monospace;
+  font-size: 0.9em;
+  padding: 1px 6px;
+  border-radius: 6px;
+  background: var(--surface-active);
+  border: 1px solid var(--border);
+}
+.signin-note {
+  padding: 10px 12px;
+  border-radius: var(--radius-sm);
+  background: color-mix(in srgb, var(--accent) 14%, transparent);
+  border: 1px solid color-mix(in srgb, var(--accent) 40%, transparent);
+  color: var(--text);
+}
+.signin-textarea {
+  min-height: 110px;
+  resize: vertical;
+  padding: 10px 12px;
+  border-radius: var(--radius-sm);
+  background: var(--surface-hover);
+  border: 1px solid var(--border);
+  color: var(--text);
+  font-family: ui-monospace, 'Cascadia Code', Consolas, monospace;
+  font-size: 12px;
+  outline: none;
+  transition: border-color var(--dur-fast);
+}
+.signin-textarea:focus {
+  border-color: var(--accent);
+}
+.signin-error {
+  color: #ff6b81;
+}
+.signin-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+}
+.signin .signin-actions .btn {
+  margin: 0;
+}

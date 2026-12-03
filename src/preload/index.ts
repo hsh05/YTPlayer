@@ -18,7 +18,7 @@ const EVENTS: Record<string, string> = {
 };
 
 const SHAPE: Record<keyof YtpApi, string[]> = {
-  auth: ['state', 'signIn', 'signOut', 'accounts', 'selectAccount', 'onChanged'],
+  auth: ['state', 'signIn', 'importSession', 'signOut', 'accounts', 'selectAccount', 'onChanged'],
   music: [
     'home', 'search', 'suggestions', 'library', 'playlist', 'album', 'artist', 'upNext', 'editablePlaylists',
     'likeStatus', 'rate', 'addToPlaylist', 'removeFromPlaylist', 'createPlaylist'

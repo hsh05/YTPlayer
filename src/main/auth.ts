@@ -51,11 +51,16 @@ async function captureCookies(): Promise<boolean> {
 
 let signInWin: BrowserWindow | null = null;
 
-/** Opens Google's sign-in page. Resolves true once YouTube Music cookies exist. */
-export function signIn(parent?: BrowserWindow): Promise<boolean> {
+export type SignInResult = 'ok' | 'cancelled' | 'blocked';
+
+/**
+ * Opens Google's sign-in page. Resolves 'ok' once YouTube Music cookies exist, or 'blocked' if
+ * Google refuses the embedded window ("This browser or app may not be secure").
+ */
+export function signIn(parent?: BrowserWindow): Promise<SignInResult> {
   if (signInWin) {
     signInWin.focus();
-    return Promise.resolve(false);
+    return Promise.resolve('cancelled');
   }
   return new Promise((resolve) => {
     let done = false;
@@ -76,12 +81,21 @@ export function signIn(parent?: BrowserWindow): Promise<boolean> {
       return { action: 'deny' };
     });
     const check = async (url: string): Promise<void> => {
-      if (done || !url.startsWith('https://music.youtube.com')) return;
+      if (done) return;
+      if (/^https:\/\/accounts\.google\.com\/.*signin\/rejected/.test(url)) {
+        done = true;
+        log.warn('[auth] Google rejected the embedded sign-in window');
+        resolve('blocked');
+        // Leave Google's explanation up briefly, then close.
+        setTimeout(() => !win.isDestroyed() && win.close(), 2500);
+        return;
+      }
+      if (!url.startsWith('https://music.youtube.com')) return;
       if (await captureCookies()) {
         done = true;
         log.info('[auth] signed in');
         authEvents.emit('changed');
-        resolve(true);
+        resolve('ok');
         win.close();
       }
     };
@@ -89,7 +103,7 @@ export function signIn(parent?: BrowserWindow): Promise<boolean> {
     win.webContents.on('did-navigate-in-page', (_e, url) => void check(url));
     win.on('closed', () => {
       signInWin = null;
-      if (!done) resolve(false);
+      if (!done) resolve('cancelled');
     });
     void win.loadURL(SIGNIN_URL);
   });
@@ -119,8 +133,89 @@ export async function refreshSession(): Promise<boolean> {
   return ok;
 }
 
-export async function signOut(): Promise<void> {
+// ---------- import a session from the user's own browser ----------
+
+/**
+ * Pulls a cookie list out of whatever the user pasted: a full request-headers block, a single
+ * "cookie: …" line, a "Copy as cURL" command, a bare "a=b; c=d" string, or a JSON cookie export
+ * (array of {name, value}).
+ */
+export function parsePastedCookies(text: string): Map<string, string> {
+  const out = new Map<string, string>();
+  const t = text.trim();
+  if (t.startsWith('[') || t.startsWith('{')) {
+    try {
+      const j = JSON.parse(t) as unknown;
+      const list = Array.isArray(j) ? j : ((j as { cookies?: unknown[] }).cookies ?? []);
+      for (const c of list as { name?: unknown; value?: unknown; domain?: unknown }[]) {
+        if (typeof c?.name !== 'string' || typeof c.value !== 'string') continue;
+        if (typeof c.domain === 'string' && !/youtube\.com$/i.test(c.domain.replace(/^\./, ''))) continue;
+        out.set(c.name, c.value);
+      }
+      return out;
+    } catch {
+      /* not JSON, fall through */
+    }
+  }
+  let raw: string | undefined;
+  // "Copy as cURL": -H 'cookie: …' / -H "cookie: …" / -b '…' (cmd.exe variant uses ^" quoting)
+  const curl = t.match(/(?:-H|--header)\s+\^?["']cookie:\s*([\s\S]*?)\^?["'](?:\s|$)/i) ?? t.match(/(?:-b|--cookie)\s+\^?["']([\s\S]*?)\^?["'](?:\s|$)/i);
+  if (curl) raw = curl[1].replace(/\^(.)/g, '$1');
+  if (!raw) {
+    // Headers block: the line after a lone "cookie" line (Chrome's raw view) or "cookie: …"
+    const lines = t.split(/\r?\n/);
+    for (let i = 0; i < lines.length && !raw; i++) {
+      const m = lines[i].match(/^\s*cookie\s*:\s*(.*)$/i);
+      if (m && m[1].trim()) raw = m[1];
+      else if (/^\s*cookie\s*:?\s*$/i.test(lines[i]) && lines[i + 1]) raw = lines[i + 1];
+    }
+  }
+  if (!raw && /^[^\s=;]+=[^;]*(;\s*[^\s=;]+=[^;]*)*;?$/.test(t.replace(/\r?\n/g, ''))) raw = t.replace(/\r?\n/g, '');
+  for (const part of (raw ?? '').split(';')) {
+    const i = part.indexOf('=');
+    if (i <= 0) continue;
+    const name = part.slice(0, i).trim();
+    if (/^[\w.$!#%&'*+^`|~-]+$/.test(name)) out.set(name, part.slice(i + 1).trim());
+  }
+  return out;
+}
+
+export const hasAuthCookie = (c: Map<string, string>): boolean => c.has('SAPISID') || c.has('__Secure-3PAPISID');
+
+/**
+ * Stores a pasted browser session: puts the cookies into the app's Google session (so the hidden
+ * refresh keeps them current) and saves the header encrypted. Returns the previous header so the
+ * caller can roll back if YouTube rejects the new one.
+ */
+export async function importSession(cookies: Map<string, string>): Promise<{ previous: string | undefined }> {
+  if (!hasAuthCookie(cookies)) throw new Error('That text has no YouTube sign-in cookies (SAPISID). Copy the headers of a music.youtube.com request while signed in.');
+  const previous = getCookie();
+  const ses = googleSession();
+  await ses.clearStorageData({ storages: ['cookies'] });
+  const expirationDate = Math.floor(Date.now() / 1000) + 400 * 24 * 3600;
+  for (const [name, value] of cookies) {
+    // __Host- cookies must not carry a Domain; everything else is shared across *.youtube.com.
+    const host = name.startsWith('__Host-');
+    await ses.cookies
+      .set({ url: 'https://music.youtube.com/', name, value, path: '/', secure: true, expirationDate, ...(host ? {} : { domain: '.youtube.com' }) })
+      .catch((e) => log.warn(`[auth] could not set cookie ${name}: ${(e as Error).message}`));
+  }
+  secrets.set(COOKIE_KEY, [...cookies].map(([n, v]) => `${n}=${v}`).join('; '));
+  log.info(`[auth] imported browser session (${cookies.size} cookies)`);
+  return { previous };
+}
+
+/** Puts back the session that was active before a failed import. */
+export async function restoreSession(previous: string | undefined): Promise<void> {
+  if (!previous) {
+    await signOut(false);
+    return;
+  }
+  await importSession(parsePastedCookies(previous)).catch(() => undefined);
+}
+
+export async function signOut(emit = true): Promise<void> {
   secrets.set(COOKIE_KEY, undefined);
   await googleSession().clearStorageData();
-  authEvents.emit('changed');
+  if (emit) authEvents.emit('changed');
 }

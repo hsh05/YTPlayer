@@ -30,7 +30,10 @@ export type Unsubscribe = () => void;
 export interface YtpApi {
   auth: {
     state(): Promise<AuthState>;
-    signIn(): Promise<boolean>;
+    /** 'blocked' = Google refused the in-app sign-in window. */
+    signIn(): Promise<'ok' | 'cancelled' | 'blocked'>;
+    /** Sign in with request headers / cookies copied from the user's own browser. */
+    importSession(text: string): Promise<boolean>;
     signOut(): Promise<void>;
     accounts(): Promise<AccountChoice[]>;
     selectAccount(a: Pick<AccountChoice, 'accountIndex' | 'pageId'>): Promise<void>;

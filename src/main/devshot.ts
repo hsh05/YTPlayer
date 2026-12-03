@@ -31,6 +31,20 @@ export async function devShots(win: BrowserWindow, dir: string): Promise<void> {
     ['zoom125', `window.ytp.settings.set({theme:'dynamic'}); window.ytp.app.zoom(1.25)`, 3000],
     ['zoomReset', `window.ytp.app.zoom('reset')`, 2000]
   ];
+  const signin: [string, string, number][] = [
+    ['signin', '', 4000],
+    ['signinPaste', `[...document.querySelectorAll('.signin button')].find((b)=>b.textContent.includes('browser'))?.click()`, 1500],
+    ['signinError', `(()=>{const t=document.querySelector('.signin-textarea');const set=Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype,'value').set;set.call(t,'accept: */*\\ncookie: PREF=f6=40000000');t.dispatchEvent(new Event('input',{bubbles:true}));setTimeout(()=>document.querySelector('.signin-actions .btn.primary').click(),200)})()`, 2500]
+  ];
+  if (process.env.YTP_SHOT_STEPS === 'signin') {
+    for (const [name, code, ms] of signin) {
+      if (code) await js(code).catch((e) => log.warn(`[devshot] step ${name} failed`, e));
+      await wait(ms);
+      await shot(name);
+    }
+    console.log('DEVSHOT_DONE');
+    return;
+  }
   const steps: [string, string, number][] = process.env.YTP_SHOT_STEPS === 'phase2' ? phase2 : [
     ['home', '', 9000],
     ['search', `__ytp.router.go({name:'search', q:'daft punk'})`, 6000],

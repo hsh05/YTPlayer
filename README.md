@@ -50,6 +50,13 @@ Click **Sign in with Google**. Google's own sign-in page opens in a separate win
 sees your password. The resulting session cookies are stored by Electron in the app's profile and are
 only ever sent to Google/YouTube hosts. Sign out from **Settings → Account**.
 
+Google sometimes refuses sign-in inside apps ("This browser or app may not be secure"). When that
+happens, YTPlayer switches to **Use your browser's session**: sign in to music.youtube.com in a private
+window of Chrome or Edge, copy the request headers of one of its requests from DevTools (F12 → Network),
+paste them into YTPlayer, then close the private window without signing out. The steps are shown in the
+app. Only the cookies are kept, encrypted with Windows' data protection, and they're only sent to
+Google/YouTube.
+
 ## ListenBrainz
 
 1. Go to <https://listenbrainz.org/settings/> and copy your **User token**.

@@ -52,6 +52,19 @@ sees them. Once `music.youtube.com` loads with `SAPISID` / `__Secure-3PAPISID` c
 present, the cookie header is encrypted with `safeStorage` and passed to youtubei.js, which
 signs each request with `SAPISIDHASH`.
 
+**When Google blocks the embedded window.** Google decides per sign-in whether a browser is
+"secure" and may reject the in-app window ("This browser or app may not be secure") using
+signals the app can't control. The app doesn't try to get around that check. When the window
+lands on Google's `signin/rejected` page, it closes and the sign-in screen switches to
+**Use your browser's session**: the user signs in to music.youtube.com in a private window of
+their own browser, copies one request's headers (or "Copy as cURL", or a JSON cookie export),
+and pastes them. `parsePastedCookies` pulls out the cookie list, requires `SAPISID` /
+`__Secure-3PAPISID`, writes the cookies into `persist:google` (so the refresh below keeps
+working) and stores the header encrypted. The app then lists accounts; if YouTube doesn't
+accept the session, it puts back the previous one and shows an error. The pasted text never
+leaves the main process and is never logged. A private window is used so the browser doesn't
+keep rotating the same session; the user must close it without signing out.
+
 - **Brand accounts and multiple channels:** `account.getInfo(true)` lists every
   account and channel. Choosing one sets `account_index` (authuser) and
   `on_behalf_of_user` (the brand page ID).
@@ -73,7 +86,7 @@ in their YouTube Music history (`VERIFY.md`).
 ```
 main (Node)
 ├─ ytm.ts        youtubei.js session, normalized DTOs, stream resolution, writes, history
-├─ auth.ts       sign-in window, cookie capture/refresh, sign out
+├─ auth.ts       sign-in window, pasted-session import, cookie capture/refresh, sign out
 ├─ potoken.ts    hidden BotGuard window → WebPO minter
 ├─ player-hub.ts the main-process side of PlayerService: mirrors state from the renderer and
 │                fans it out to Discord, scrobblers, tray, mini player and taskbar controls

@@ -2,7 +2,7 @@
 import { BrowserWindow, ipcMain, shell, app, type IpcMainInvokeEvent } from 'electron';
 import type { LikeStatus, PersistedQueue, PlayerCommand, PlayerState, Settings, Track } from '@shared/types';
 import * as ytm from './ytm';
-import { authEvents, signIn, signOut } from './auth';
+import { authEvents, importSession, parsePastedCookies, restoreSession, signIn, signOut } from './auth';
 import { hub } from './player-hub';
 import { getSettings, onSettings, queueStore, updateSettings } from './store';
 import { log, logsDir } from './logger';
@@ -51,9 +51,27 @@ export function registerCoreIpc(): void {
   // auth
   handle('auth:state', () => ytm.authState());
   handle('auth:signIn', async () => {
-    const ok = await signIn(mainWindow() ?? undefined);
-    if (ok) ytm.resetClient();
-    return ok;
+    const r = await signIn(mainWindow() ?? undefined);
+    if (r === 'ok') ytm.resetClient();
+    return r;
+  });
+  // Sign in with a session copied from the user's own browser. The pasted text stays in main;
+  // only the cookies are kept (encrypted) and they're only ever sent to Google/YouTube.
+  handle('auth:importSession', async (_e, text: unknown) => {
+    if (typeof text !== 'string' || text.length > 200_000) throw new Error('Paste the copied request headers.');
+    const { previous } = await importSession(parsePastedCookies(text));
+    ytm.resetClient();
+    const accounts = await ytm.listAccounts().catch((e) => {
+      log.warn('[auth] imported session check failed', String(e));
+      return [];
+    });
+    if (!accounts.length) {
+      await restoreSession(previous);
+      ytm.resetClient();
+      throw new Error('YouTube didn’t accept that session. Make sure you copied it while signed in, from a music.youtube.com request.');
+    }
+    authEvents.emit('changed');
+    return true;
   });
   handle('auth:signOut', async () => {
     await signOut();
