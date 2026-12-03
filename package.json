@@ -1,0 +1,43 @@
+{
+  "name": "ytplayer",
+  "version": "0.1.0",
+  "description": "A custom desktop client for YouTube Music",
+  "main": "./out/main/index.js",
+  "scripts": {
+    "dev": "electron-vite dev",
+    "build": "electron-vite build",
+    "typecheck": "tsc --noEmit -p tsconfig.json",
+    "preview": "electron-vite preview",
+    "dist": "npm run build && electron-builder --win --x64 --publish never",
+    "release": "npm run build && electron-builder --win --x64 --publish always"
+  },
+  "author": "hsh05",
+  "license": "MIT",
+  "type": "module",
+  "dependencies": {
+    "@xhayper/discord-rpc": "^1.5.1",
+    "bgutils-js": "^4.0.3",
+    "electron-log": "^5.4.4",
+    "electron-store": "^12.0.0",
+    "electron-updater": "^6.8.11",
+    "youtubei.js": "^18.3.0"
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.11",
+    "@types/react": "^19.3.3",
+    "@types/react-dom": "^19.3.0",
+    "@vitejs/plugin-react": "^6.3.1",
+    "electron": "^45.6.1",
+    "electron-builder": "^26.18.0",
+    "electron-vite": "^6.0.0",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "typescript": "^7.0.2",
+    "vite": "^8.4.1"
+  },
+  "allowScripts": {
+    "electron-winstaller@5.4.0": true
+  },
+  "productName": "YTPlayer",
+  "homepage": "https://github.com/hsh05/YTPlayer"
+}
