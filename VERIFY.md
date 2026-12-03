@@ -1,0 +1,153 @@
+# Verifying YTPlayer
+
+Things I couldn't fully check myself: anything that needs your eyes, your phone, your accounts, or real
+hardware keys. Work top to bottom; each item says what to do and what you should see.
+Anything that fails: note the step number, then open **Settings → Updates & about → Open logs folder**
+and attach `main.log`.
+
+## What I already checked
+
+- TypeScript builds clean; `npm run build` and `npm run dist` succeed (installer: `release\YTPlayer-Setup-0.1.0.exe`).
+- Packaged app starts with no errors in the log.
+- Automated screenshot runs on your signed-in session: home, search, playback, queue, artist, album,
+  now playing, synced lyrics (side panel + full mode), every settings section, Light/AMOLED/Dynamic
+  themes, zoom, and the mini player all render.
+- A stream URL still played after 11 minutes (no mid-song expiry).
+
+## 1. Install
+
+1. Run `release\YTPlayer-Setup-0.1.0.exe`. SmartScreen warns (unsigned): **More info → Run anyway**.
+2. Keep the default per-user install location and finish.
+   - ✅ Start-menu and desktop shortcuts named **YTPlayer** with the orbit icon.
+
+## 2. Sign in and browse
+
+1. Launch → **Sign in with Google** → complete Google's page (2FA included).
+   - ✅ Home shows your own mixes and shelves; your avatar/name is in **Settings → Account**.
+2. If you have brand accounts: **Settings → Account → Active account** → switch.
+   - ✅ Home and Library reload for that account.
+3. Open **Library**, a playlist, an album, an artist, and search for something.
+   - ✅ All load; track durations show (blank only where YouTube gives none).
+
+## 3. Playback
+
+1. Double-click a song. ✅ Plays within ~2 s; the backdrop fades to its art.
+2. Seek with the bar, the arrow keys on the focused bar, and by clicking the ring on Now Playing.
+3. Next/previous, shuffle, repeat (off → all → one), volume, mute.
+4. Play a long track (10 min+) through to the end. ✅ No stall around the 6–10 minute mark.
+5. Let a playlist run unattended for ~30 minutes.
+   - ⚠️ **Watch for this:** in my automated runs playback paused by itself about 15 s in, twice. The pause
+     came through Windows' media controls (as if something pressed "pause"), not from YTPlayer's own code.
+     Tell me if it ever happens to you, and what else was running (other media apps, Bluetooth headset).
+6. **Settings → Playback → Audio quality**, change it, skip a track. ✅ Still plays.
+
+## 4. Your account stays in sync (check on your phone)
+
+1. Like a song in YTPlayer. ✅ Within a minute it's in **Liked music** on the phone app.
+2. Right-click a song → **Add to playlist** → pick one, and also **New playlist**.
+   ✅ Both appear on the phone.
+3. In one of your own playlists, right-click → **Remove from playlist**. ✅ Gone on the phone.
+4. Play a couple of songs for 30+ s. ✅ They show up in **History** on the phone.
+
+## 5. Lyrics
+
+1. Play a popular song, click the **mic** button in the player bar.
+   ✅ Lines light up in time, the active line stays centered, and "LRCLIB" shows at the bottom.
+2. Click any line. ✅ Playback jumps there.
+3. **Sync offset** → press + a few times. ✅ Highlight shifts later. Skip away and come back:
+   ✅ the offset is remembered for that track. Click the value to reset to 0.
+4. Now Playing → mic button next to the controls. ✅ Big lyrics mode with the art on the left.
+5. Play something obscure or instrumental. ✅ "No lyrics found" (or plain, unsynced YouTube lyrics).
+
+## 6. Themes and zoom
+
+1. **Settings → Appearance**: hover each theme. ✅ The whole app previews it; leaving the grid reverts.
+2. Click **Dynamic**, then change songs. ✅ Accent color follows the album art.
+3. **Import theme…** → pick `examples\themes\synthwave.json` from the repo. ✅ It appears and applies (pink accent, glowing titles).
+4. **Open themes folder**, edit `synthwave.json` (e.g. change `--accent`) and save.
+   ✅ The app updates within a second, no restart.
+5. Ctrl + `+` / Ctrl + `-` / Ctrl + `0`, and the zoom slider. ✅ 50–200 %, and it's kept after a restart.
+
+## 7. Discord
+
+Discord **desktop** app must be running.
+
+1. Play a song. ✅ Within ~1 s your profile shows "Listening to YTPlayer" with title, artists, cover,
+   a progress bar, and a **Listen on YouTube Music** button (the button is only visible to *other* people).
+2. Pause. ✅ Status clears (or shows "Paused · …" if you turn off **Clear status when paused**).
+3. Quit Discord, play something, start Discord again. ✅ Presence comes back on its own within ~15 s.
+4. Turn the Discord toggle off. ✅ Presence disappears.
+
+## 8. Tray, window, mini player
+
+1. Close the window (X). ✅ It hides to the tray; music keeps playing.
+2. Tray icon: left-click toggles the window; right-click menu has the current song, Play/Pause, Next,
+   Previous, Like, Show/Hide, Mini player, Quit. Hover: ✅ tooltip shows "Title — Artist".
+3. Turn off **Settings → Window & startup → Close to tray**, close the window. ✅ App quits.
+4. **Ctrl + Q** in the window. ✅ Quits for real.
+5. Mini player: tray menu → Mini player, or the player-bar button, or **Ctrl + Shift + M**.
+   ✅ Small always-on-top window with art, title, controls, seek. Drag it somewhere, close and reopen:
+   ✅ same place.
+
+## 9. Media keys and Windows media controls
+
+1. Keyboard Play/Pause, Next, Previous keys. ✅ Work while YTPlayer is in the background.
+2. Press a volume key. ✅ The Windows media flyout shows the song with art and working buttons.
+3. Lock the PC (Win + L). ✅ Lock screen shows the song.
+4. Bluetooth headset buttons (if you have one). ✅ Play/pause/next work.
+
+## 10. Global hotkeys
+
+1. **Settings → Global hotkeys**.
+   ⚠️ On your PC, **Ctrl + Alt + Space is already taken by another app**. It shows
+   "In use by another app" in red. Click the shortcut box, press a new combination (e.g. Ctrl + Alt + P).
+   ✅ Red message goes away.
+2. With another app focused, press each enabled hotkey. ✅ Play/pause, next, previous, mini player, show/hide work.
+3. Set two actions to the same combo. ✅ Both say "Used twice — change one".
+4. Turn off **Enable global hotkeys**. ✅ None of them respond.
+
+## 11. ListenBrainz
+
+1. **Settings → Scrobbling** → paste your token from <https://listenbrainz.org/settings/> → **Connect**.
+   ✅ "Connected as <your username>".
+2. Play a song. ✅ On your ListenBrainz profile it appears under "Playing now".
+3. Keep playing past half the song (or 4 minutes). ✅ It appears as a listen, and the listen details show
+   YTPlayer as the client and a music.youtube.com link.
+4. A song you skip before half-way. ✅ No listen.
+5. Offline test: turn Wi-Fi off, play a short song past half-way, turn Wi-Fi on.
+   While offline, settings shows "1 listen(s) waiting…". ✅ Within a few minutes of reconnecting it's submitted.
+6. Check `main.log`: ✅ your token never appears.
+
+## 12. Last.fm (optional)
+
+1. Create an API account at <https://www.last.fm/api/account/create>.
+2. **Set up Last.fm** → paste key + shared secret → **Save** → **Connect Last.fm** → approve in the browser.
+   ✅ "Connected as <you>", and scrobbles appear on your Last.fm profile after half a song.
+
+## 13. Start with Windows
+
+1. Turn on **Start with Windows** (and optionally **Start minimized**). Sign out of Windows and back in.
+   ✅ YTPlayer starts (hidden in the tray if Start minimized is on).
+2. Turn it off again. ✅ Gone from Task Manager → Startup apps.
+
+## 14. Auto-update (end to end)
+
+Requires the GitHub repository to be **public**. electron-updater can't read releases of a private repo
+without shipping a token inside the app, which I didn't do. Right now the update check reports
+"No published release found (the GitHub repository must be public for updates)".
+
+When you're ready:
+
+1. Make `hsh05/YTPlayer` public.
+2. Release 0.1.0 first: `git tag v0.1.0`, `git push origin v0.1.0`. ✅ The **Release** workflow in
+   GitHub Actions goes green and a release with `YTPlayer-Setup-0.1.0.exe` and `latest.yml` appears.
+3. Install that 0.1.0.
+4. Bump `version` in `package.json` to `0.1.1`, commit, push, `git tag v0.1.1`, `git push origin v0.1.1`.
+5. Open 0.1.0 and wait ~15 s, or **Settings → Updates & about → Check now**.
+   ✅ "Downloading…" then a "YTPlayer 0.1.1 is ready" banner with the changelog. Click **Restart to update**.
+   ✅ App relaunches as 0.1.1.
+
+## 15. Logs
+
+**Settings → Updates & about → Open logs folder**. ✅ Explorer opens `%APPDATA%\YTPlayer\logs`, and `main.log`
+contains no cookies or tokens (they're replaced with `[redacted]`).
