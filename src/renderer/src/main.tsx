@@ -5,6 +5,9 @@ import './styles/theme.css';
 import './styles/app.css';
 import { App } from './App';
 import { player } from './player/PlayerService';
+import { initTheme } from './lib/theme';
+
+initTheme();
 
 addEventListener('error', (e) => window.ytp.app.logError(`${e.message} @ ${e.filename}:${e.lineno}`));
 addEventListener('unhandledrejection', (e) => window.ytp.app.logError(`unhandled: ${(e.reason as Error)?.stack ?? e.reason}`));
@@ -13,6 +16,15 @@ addEventListener('unhandledrejection', (e) => window.ytp.app.logError(`unhandled
 addEventListener('keydown', (e) => {
   const el = e.target as HTMLElement;
   const typing = el.tagName === 'INPUT' || el.tagName === 'TEXTAREA' || el.tagName === 'SELECT' || el.isContentEditable;
+  // Zoom: Ctrl + / Ctrl - / Ctrl 0 (works everywhere, including inputs).
+  if (e.ctrlKey && !e.altKey && !e.metaKey) {
+    const d = e.key === '=' || e.key === '+' ? 'in' : e.key === '-' ? 'out' : e.key === '0' ? 'reset' : null;
+    if (d) {
+      e.preventDefault();
+      void window.ytp.app.zoom(d);
+      return;
+    }
+  }
   if (typing || e.ctrlKey || e.altKey || e.metaKey) return;
   if (e.code === 'Space' && el.tagName !== 'BUTTON' && el.getAttribute('role') !== 'button') {
     e.preventDefault();

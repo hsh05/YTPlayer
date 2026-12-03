@@ -7,6 +7,7 @@ import type {
   AuthState,
   HomeFeed,
   HotkeyAction,
+  HotkeyStatus,
   LibraryPage,
   LikeStatus,
   Lyrics,
@@ -90,7 +91,9 @@ export interface YtpApi {
     onStatus(cb: (s: ScrobblerStatus) => void): Unsubscribe;
   };
   hotkeys: {
-    status(): Promise<Record<HotkeyAction, 'ok' | 'failed' | 'disabled'>>;
+    status(): Promise<Record<HotkeyAction, HotkeyStatus>>;
+    /** Release global shortcuts while the settings page records a new one. */
+    suspend(on: boolean): Promise<void>;
   };
   updates: {
     status(): Promise<UpdateStatus>;
@@ -106,7 +109,7 @@ export interface YtpApi {
     showMain(): Promise<void>;
     closeMini(): Promise<void>;
     setTitleBar(colors: { color: string; symbolColor: string }): void;
-    zoom(delta: 'in' | 'out' | 'reset'): Promise<number>;
+    zoom(delta: 'in' | 'out' | 'reset' | number): Promise<number>;
     onZoom(cb: (z: number) => void): Unsubscribe;
     onNavigate(cb: (route: string) => void): Unsubscribe;
     logError(message: string): void;

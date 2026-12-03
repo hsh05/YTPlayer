@@ -3,6 +3,7 @@ import { writeFileSync, mkdirSync } from 'node:fs';
 import { join } from 'node:path';
 import type { BrowserWindow } from 'electron';
 import { log } from './logger';
+import { miniWindow, openMini } from './mini';
 
 const wait = (ms: number): Promise<void> => new Promise((r) => setTimeout(r, ms));
 
@@ -14,7 +15,23 @@ export async function devShots(win: BrowserWindow, dir: string): Promise<void> {
     writeFileSync(join(dir, `${name}.png`), img.toPNG());
     log.info(`[devshot] ${name}`);
   };
-  const steps: [string, string, number][] = [
+  const phase2: [string, string, number][] = [
+    ['home', '', 9000],
+    ['search', `__ytp.router.go({name:'search', q:'daft punk get lucky'})`, 6000],
+    ['play', `document.querySelector('.search-songs .track-row')?.dispatchEvent(new MouseEvent('dblclick',{bubbles:true}))`, 12000],
+    ['lyricsPanel', `document.querySelector('[aria-label="Lyrics"]')?.click()`, 5000],
+    ['nowLyrics', `document.querySelector('[aria-label="Lyrics"]')?.click(); __ytp.router.go({name:'now'}); setTimeout(()=>document.querySelector('[aria-label="Lyrics mode"]')?.click(),500)`, 5000],
+    ['settings', `__ytp.router.go({name:'settings'})`, 3000],
+    ['settingsAppearance', `document.getElementById('appearance').scrollIntoView()`, 1500],
+    ['settingsScrobble', `document.getElementById('scrobbling').scrollIntoView()`, 1500],
+    ['settingsHotkeys', `document.getElementById('hotkeys').scrollIntoView()`, 1500],
+    ['settingsUpdates', `document.getElementById('updates').scrollIntoView()`, 1500],
+    ['themeLight', `window.ytp.settings.set({theme:'light'}); __ytp.router.go({name:'home'})`, 4000],
+    ['themeAmoled', `window.ytp.settings.set({theme:'amoled'}); __ytp.router.go({name:'now'})`, 4000],
+    ['zoom125', `window.ytp.settings.set({theme:'dynamic'}); window.ytp.app.zoom(1.25)`, 3000],
+    ['zoomReset', `window.ytp.app.zoom('reset')`, 2000]
+  ];
+  const steps: [string, string, number][] = process.env.YTP_SHOT_STEPS === 'phase2' ? phase2 : [
     ['home', '', 9000],
     ['search', `__ytp.router.go({name:'search', q:'daft punk'})`, 6000],
     ['play', `document.querySelector('.search-songs .track-row')?.dispatchEvent(new MouseEvent('dblclick',{bubbles:true}))`, 9000],
@@ -35,6 +52,14 @@ export async function devShots(win: BrowserWindow, dir: string): Promise<void> {
     await wait(ms);
     await shot(name);
     log.info(`[devshot] ${name} playing=`, await js(`__ytp.player.getSnapshot().isPlaying + ' ' + __ytp.player.audio.currentTime.toFixed(1)`));
+  }
+  if (process.env.YTP_SHOT_STEPS === 'phase2') {
+    const m = openMini();
+    await wait(4000);
+    const img = await m.webContents.capturePage();
+    writeFileSync(join(dir, 'mini.png'), img.toPNG());
+    log.info('[devshot] mini');
+    miniWindow()?.close();
   }
   const state = await js(`JSON.stringify({t:__ytp.player.getSnapshot().track?.title, playing:__ytp.player.getSnapshot().isPlaying, pos:__ytp.player.audio.currentTime, err:__ytp.player.getSnapshot().error})`);
   log.info('[devshot] state', state);

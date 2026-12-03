@@ -31,5 +31,19 @@ export {
   Disc3,
   ListPlus,
   Ellipsis,
-  CircleAlert
+  CircleAlert,
+  Minus,
+  Plus,
+  RotateCcw,
+  Palette,
+  FolderOpen,
+  Upload,
+  Download,
+  RefreshCw,
+  Keyboard,
+  Check,
+  ExternalLink,
+  Maximize,
+  ZoomIn,
+  ZoomOut
 } from 'lucide-react';

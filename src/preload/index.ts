@@ -31,7 +31,7 @@ const SHAPE: Record<keyof YtpApi, string[]> = {
   settings: ['get', 'set', 'onChanged'],
   themes: ['list', 'import', 'openFolder', 'onChanged', 'artColor'],
   scrobble: ['status', 'setListenBrainzToken', 'clearListenBrainz', 'setLastfmCredentials', 'connectLastfm', 'clearLastfm', 'onStatus'],
-  hotkeys: ['status'],
+  hotkeys: ['status', 'suspend'],
   updates: ['status', 'check', 'install', 'onStatus'],
   app: [
     'info', 'openLogs', 'openExternal', 'toggleMini', 'showMain', 'closeMini', 'setTitleBar', 'zoom', 'onZoom',

@@ -6,7 +6,13 @@ import { authEvents, signIn, signOut } from './auth';
 import { hub } from './player-hub';
 import { getSettings, onSettings, queueStore, updateSettings } from './store';
 import { log, logsDir } from './logger';
-import { mainWindow } from './windows';
+import { mainWindow, showMain } from './windows';
+import { getLyrics } from './lyrics';
+import { artColor, importTheme, listThemes, openThemesFolder, themesDir } from './themes';
+import { closeMini, toggleMini } from './mini';
+import { hotkeyStatus, suspendHotkeys } from './hotkeys';
+import * as scrobble from './scrobble';
+import * as updater from './updater';
 
 const str = (v: unknown, max = 500): string => {
   if (typeof v !== 'string' || v.length > max) throw new Error('invalid argument');
@@ -107,11 +113,75 @@ export function registerCoreIpc(): void {
   });
   onSettings((s) => broadcast('settings:changed', s));
 
+  // lyrics
+  handle('lyrics:get', (_e, t: Track, dur) => {
+    if (!t || typeof t !== 'object') throw new Error('invalid track');
+    id(t.videoId);
+    str(t.title);
+    return getLyrics(t, Number(dur) || 0);
+  });
+  handle('lyrics:setOffset', (_e, vid, off) => {
+    const v = id(vid);
+    const o = Math.max(-30, Math.min(30, Math.round((Number(off) || 0) * 2) / 2));
+    updateSettings((s) => {
+      const offsets = { ...s.lyrics.offsets };
+      if (o === 0) delete offsets[v];
+      else offsets[v] = o;
+      return { lyrics: { offsets } };
+    });
+  });
+
+  // themes
+  handle('themes:list', () => listThemes());
+  handle('themes:import', () => importTheme(mainWindow() ?? undefined));
+  handle('themes:openFolder', () => openThemesFolder());
+  handle('themes:artColor', (_e, url) => artColor(str(url, 2000)));
+
+  // scrobbling
+  handle('scrobble:status', () => scrobble.scrobbleStatus());
+  handle('scrobble:setListenBrainzToken', (_e, token) => scrobble.setListenBrainzToken(str(token, 200)));
+  handle('scrobble:clearListenBrainz', () => scrobble.clearListenBrainz());
+  handle('scrobble:setLastfmCredentials', (_e, k, sec) => scrobble.setLastfmCredentials(str(k, 100), str(sec, 100)));
+  handle('scrobble:connectLastfm', () => scrobble.connectLastfm());
+  handle('scrobble:clearLastfm', () => scrobble.clearLastfm());
+
+  // hotkeys
+  handle('hotkeys:status', () => hotkeyStatus());
+  handle('hotkeys:suspend', (_e, on) => suspendHotkeys(!!on));
+
+  // updates
+  handle('updates:status', () => updater.updateStatus());
+  handle('updates:check', () => updater.check());
+  handle('updates:install', () => updater.installUpdate());
+
+  // windows + zoom
+  handle('app:toggleMini', () => toggleMini());
+  handle('app:closeMini', () => closeMini());
+  handle('app:showMain', () => showMain());
+  handle('app:zoom', (_e, d) => {
+    const cur = getSettings().zoom;
+    const steps = [0.5, 0.67, 0.75, 0.8, 0.9, 1, 1.1, 1.25, 1.5, 1.75, 2];
+    let z = cur;
+    if (d === 'reset') z = 1;
+    else if (d === 'in') z = steps.find((x) => x > cur + 0.001) ?? 2;
+    else if (d === 'out') z = [...steps].reverse().find((x) => x < cur - 0.001) ?? 0.5;
+    else if (typeof d === 'number' && Number.isFinite(d)) z = Math.round(Math.max(0.5, Math.min(2, d)) * 100) / 100;
+    else throw new Error('invalid zoom');
+    updateSettings({ zoom: z });
+    return z;
+  });
+  onSettings((s, prev) => {
+    if (s.zoom !== prev.zoom) {
+      mainWindow()?.webContents.setZoomFactor(s.zoom);
+      broadcast('app:zoom', s.zoom);
+    }
+  });
+
   // app
   handle('app:info', () => ({
     version: app.getVersion(),
     logsPath: logsDir(),
-    themesPath: '',
+    themesPath: themesDir(),
     isDev: !app.isPackaged
   }));
   handle('app:openLogs', () => shell.openPath(logsDir()));

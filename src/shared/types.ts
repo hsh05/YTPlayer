@@ -196,6 +196,9 @@ export type HotkeyAction =
   | 'toggleMini'
   | 'showApp';
 
+/** ok = registered; failed = taken by another app; duplicate = bound twice here; invalid = bad or media key. */
+export type HotkeyStatus = 'ok' | 'failed' | 'disabled' | 'duplicate' | 'invalid';
+
 export interface HotkeyBinding {
   accelerator: string;
   enabled: boolean;

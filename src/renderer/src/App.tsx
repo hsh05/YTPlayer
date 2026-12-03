@@ -12,13 +12,16 @@ import { Artist } from './views/Artist';
 import { NowPlaying } from './views/NowPlaying';
 import { SignIn } from './views/SignIn';
 import { Settings } from './views/Settings';
-import { CircleAlert } from './components/icons';
+import { CircleAlert, Download } from './components/icons';
+import { useUpdates } from './views/SettingsSections';
 
 export function App(): ReactNode {
   const [auth, setAuth] = useState<AuthState | null>(null);
   const [panel, setPanel] = useState<'queue' | 'lyrics' | null>(null);
   const [lyricsMode, setLyricsMode] = useState(false);
   const { route } = useRoute();
+  const update = useUpdates();
+  const [updateDismissed, setUpdateDismissed] = useState(false);
 
   useEffect(() => {
     window.ytp.auth.state().then(setAuth, () => setAuth({ signedIn: false }));
@@ -66,7 +69,7 @@ export function App(): ReactNode {
       view = <NowPlaying lyricsMode={lyricsMode} setLyricsMode={setLyricsMode} lyrics={<Lyrics big />} />;
       break;
     case 'settings':
-      view = <Settings auth={auth} />;
+      view = <Settings auth={auth} section={route.section} />;
       break;
   }
   const showPanel = panel && !(route.name === 'now' && lyricsMode && panel === 'lyrics');
@@ -82,6 +85,17 @@ export function App(): ReactNode {
             <CircleAlert size={16} /> Your Google session expired.
             <button className="btn small primary" onClick={() => void window.ytp.auth.signIn()}>
               Sign in again
+            </button>
+          </div>
+        )}
+        {update?.state === 'ready' && !updateDismissed && (
+          <div className="banner glass">
+            <Download size={16} /> YTPlayer {update.version} is ready.
+            <button className="btn small primary" onClick={() => void window.ytp.updates.install()}>
+              Restart to update
+            </button>
+            <button className="btn small ghost" onClick={() => setUpdateDismissed(true)}>
+              Later
             </button>
           </div>
         )}

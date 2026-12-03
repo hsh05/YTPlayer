@@ -4,6 +4,7 @@ import { useSettings, cleanError } from '../lib/hooks';
 import { Art } from '../components/media';
 import { LogOut } from '../components/icons';
 import { toast } from '../ui/toast';
+import { Appearance, DiscordSection, HotkeysSection, ScrobbleSection, UpdatesSection, WindowSection } from './SettingsSections';
 
 export const set = (patch: Partial<S>): void => void window.ytp.settings.set(patch).catch((e) => toast(cleanError(e), 'error'));
 
@@ -83,11 +84,12 @@ function Account({ auth }: { auth: AuthState }): ReactNode {
   );
 }
 
-/** Sections are appended by later phases (appearance, integrations, hotkeys, updates…). */
-export const extraSections: Array<(s: S) => ReactNode> = [];
-
-export function Settings({ auth }: { auth: AuthState }): ReactNode {
+export function Settings({ auth, section }: { auth: AuthState; section?: string }): ReactNode {
   const s = useSettings();
+  const ready = !!s;
+  useEffect(() => {
+    if (ready && section) document.getElementById(section)?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  }, [ready, section]);
   if (!s) return null;
   return (
     <div className="page settings">
@@ -103,9 +105,12 @@ export function Settings({ auth }: { auth: AuthState }): ReactNode {
           </select>
         </Row>
       </section>
-      {extraSections.map((f, i) => (
-        <div key={i}>{f(s)}</div>
-      ))}
+      <Appearance s={s} />
+      <WindowSection s={s} />
+      <DiscordSection s={s} />
+      <ScrobbleSection s={s} />
+      <HotkeysSection s={s} />
+      <UpdatesSection s={s} />
     </div>
   );
 }

@@ -2,10 +2,12 @@ import Store from 'electron-store';
 import { safeStorage } from 'electron';
 import type { HotkeyAction, HotkeyBinding, PersistedQueue, Settings } from '@shared/types';
 
+// Hardware media keys are handled by Windows' media controls (SMTC) via navigator.mediaSession;
+// binding them here as well would toggle twice, so the defaults use Ctrl+Alt instead.
 const defaultHotkeys: Record<HotkeyAction, HotkeyBinding> = {
-  playPause: { accelerator: 'MediaPlayPause', enabled: true },
-  next: { accelerator: 'MediaNextTrack', enabled: true },
-  prev: { accelerator: 'MediaPreviousTrack', enabled: true },
+  playPause: { accelerator: 'CommandOrControl+Alt+Space', enabled: true },
+  next: { accelerator: 'CommandOrControl+Alt+Right', enabled: true },
+  prev: { accelerator: 'CommandOrControl+Alt+Left', enabled: true },
   like: { accelerator: 'CommandOrControl+Shift+L', enabled: false },
   volumeUp: { accelerator: 'CommandOrControl+Shift+Up', enabled: false },
   volumeDown: { accelerator: 'CommandOrControl+Shift+Down', enabled: false },
@@ -43,6 +45,22 @@ const store = new Store<Schema>({
   name: 'ytplayer',
   defaults: { settings: defaultSettings, secrets: {} }
 });
+
+// Migration: early builds bound hardware media keys globally; those belong to SMTC now.
+{
+  const saved = store.get('settings') as Partial<Settings> | undefined;
+  const b = saved?.hotkeys?.bindings as Partial<Record<HotkeyAction, HotkeyBinding>> | undefined;
+  if (b) {
+    let changed = false;
+    for (const [a, v] of Object.entries(b) as [HotkeyAction, HotkeyBinding][]) {
+      if (/^Media/i.test(v?.accelerator ?? '') && defaultHotkeys[a]) {
+        b[a] = defaultHotkeys[a];
+        changed = true;
+      }
+    }
+    if (changed) store.set('settings', saved as Settings);
+  }
+}
 
 function merge<T>(base: T, over: unknown): T {
   if (typeof base !== 'object' || base === null || Array.isArray(base)) return (over ?? base) as T;
