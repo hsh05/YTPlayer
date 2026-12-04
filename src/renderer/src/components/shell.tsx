@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import {
   ChevronLeft, ChevronRight, Home, Library, Search, Settings, ListMusic, Mic2, Play, Pause, SkipBack, SkipForward,
-  Shuffle, Repeat, Repeat1, Volume1, Volume2, VolumeX, Heart, ThumbsDown, Maximize2, PictureInPicture2, X, GripVertical, CircleAlert
+  Shuffle, Repeat, Repeat1, Volume1, Volume2, VolumeX, Heart, ThumbsDown, Maximize2, Maximize, PictureInPicture2, X, GripVertical, CircleAlert
 } from './icons';
 import { player } from '../player/PlayerService';
 import { usePlayer, usePosition } from '../lib/hooks';
@@ -369,7 +369,7 @@ function VolumeControl(): ReactNode {
 
 // ---------- floating pill player bar ----------
 
-export function PlayerBar({ panel, setPanel }: { panel: 'queue' | 'lyrics' | null; setPanel: (p: 'queue' | 'lyrics' | null) => void }): ReactNode {
+export function PlayerBar({ panel, setPanel, onFullscreen }: { panel: 'queue' | 'lyrics' | null; setPanel: (p: 'queue' | 'lyrics' | null) => void; onFullscreen: () => void }): ReactNode {
   const s = usePlayer();
   const pos = usePosition();
   const t = s.track;
@@ -418,6 +418,9 @@ export function PlayerBar({ panel, setPanel }: { panel: 'queue' | 'lyrics' | nul
         </button>
         <button className="icon-btn" aria-label="Now playing" title="Now playing" onClick={() => router.go({ name: 'now' })}>
           <Maximize2 size={17} />
+        </button>
+        <button className="icon-btn" aria-label="Full screen" title="Full screen (F11)" onClick={onFullscreen}>
+          <Maximize size={17} />
         </button>
         <VolumeControl />
       </div>

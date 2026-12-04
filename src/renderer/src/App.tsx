@@ -12,7 +12,7 @@ import { Artist } from './views/Artist';
 import { NowPlaying } from './views/NowPlaying';
 import { SignIn } from './views/SignIn';
 import { Settings } from './views/Settings';
-import { CircleAlert, Download } from './components/icons';
+import { CircleAlert, Download, Minimize } from './components/icons';
 import { useUpdates } from './views/SettingsSections';
 
 export function App(): ReactNode {
@@ -22,6 +22,8 @@ export function App(): ReactNode {
   const { route } = useRoute();
   const update = useUpdates();
   const [updateDismissed, setUpdateDismissed] = useState(false);
+  const [fullscreen, setFullscreen] = useState(false);
+  const idle = useIdle(fullscreen);
 
   useEffect(() => {
     window.ytp.auth.state().then(setAuth, () => setAuth({ signedIn: false }));
@@ -30,11 +32,30 @@ export function App(): ReactNode {
       const parsed = parseRoute(r);
       if (parsed) router.go(parsed);
     });
+    const offFs = window.ytp.app.onFullScreen((on) => {
+      setFullscreen(on);
+      if (on) router.go({ name: 'now' });
+    });
     return () => {
       offAuth();
       offNav();
+      offFs();
     };
   }, []);
+
+  // F11 toggles full screen; Esc leaves it (an open menu or dialog gets it first).
+  useEffect(() => {
+    const k = (e: KeyboardEvent): void => {
+      if (e.key === 'F11' && !e.ctrlKey && !e.altKey) {
+        e.preventDefault();
+        if (auth?.signedIn) void window.ytp.app.setFullScreen(!fullscreen);
+      } else if (e.key === 'Escape' && fullscreen && !e.defaultPrevented && !document.querySelector('[role="menu"], [role="dialog"]')) {
+        void window.ytp.app.setFullScreen(false);
+      }
+    };
+    addEventListener('keydown', k);
+    return () => removeEventListener('keydown', k);
+  }, [fullscreen, auth?.signedIn]);
 
   if (!auth) return <div className="app boot" />;
   if (!auth.signedIn)
@@ -43,6 +64,22 @@ export function App(): ReactNode {
         <Backdrop />
         <TitleBarMinimal />
         <SignIn expired={auth.expired} />
+        <Overlays />
+      </div>
+    );
+
+  const toggleFullscreen = (): void => void window.ytp.app.setFullScreen(!fullscreen);
+  const nowPlaying = <NowPlaying lyricsMode={lyricsMode} setLyricsMode={setLyricsMode} lyrics={<Lyrics big />} fullscreen={fullscreen} onFullscreen={toggleFullscreen} />;
+
+  // Full screen: only Now Playing over the backdrop. No title bar, rail, side panel or player bar.
+  if (fullscreen)
+    return (
+      <div className={`app fullscreen ${idle ? 'idle' : ''}`}>
+        <Backdrop />
+        <main className="content">{nowPlaying}</main>
+        <button className="icon-btn fs-exit glass" aria-label="Exit full screen" title="Exit full screen (Esc)" onClick={toggleFullscreen}>
+          <Minimize size={18} />
+        </button>
         <Overlays />
       </div>
     );
@@ -66,7 +103,7 @@ export function App(): ReactNode {
       view = <Artist id={route.id} />;
       break;
     case 'now':
-      view = <NowPlaying lyricsMode={lyricsMode} setLyricsMode={setLyricsMode} lyrics={<Lyrics big />} />;
+      view = nowPlaying;
       break;
     case 'settings':
       view = <Settings auth={auth} section={route.section} />;
@@ -102,7 +139,7 @@ export function App(): ReactNode {
         {view}
       </main>
       {showPanel && <SidePanel tab={panel} setTab={setPanel} lyrics={<Lyrics />} />}
-      <PlayerBar panel={panel} setPanel={setPanel} />
+      <PlayerBar panel={panel} setPanel={setPanel} onFullscreen={toggleFullscreen} />
       <Overlays />
     </div>
   );
@@ -118,4 +155,28 @@ function TitleBarMinimal(): ReactNode {
       <div className="tb-drag" />
     </header>
   );
+}
+
+/** True after a few seconds without mouse or key activity while `on`; used to hide the cursor and exit button. */
+function useIdle(on: boolean, ms = 2500): boolean {
+  const [idle, setIdle] = useState(false);
+  useEffect(() => {
+    if (!on) {
+      setIdle(false);
+      return;
+    }
+    let t = setTimeout(() => setIdle(true), ms);
+    const wake = (): void => {
+      setIdle(false);
+      clearTimeout(t);
+      t = setTimeout(() => setIdle(true), ms);
+    };
+    const evs = ['pointermove', 'pointerdown', 'keydown', 'wheel'] as const;
+    evs.forEach((e) => addEventListener(e, wake, { passive: true }));
+    return () => {
+      clearTimeout(t);
+      evs.forEach((e) => removeEventListener(e, wake));
+    };
+  }, [on, ms]);
+  return idle;
 }

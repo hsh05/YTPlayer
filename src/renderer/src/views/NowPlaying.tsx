@@ -5,7 +5,7 @@ import { Art, Artists } from '../components/media';
 import { LikeButtons, Ring, SeekBar, Transport } from '../components/shell';
 import { openMenu } from '../ui/overlays';
 import { trackMenu } from '../components/actions';
-import { Mic2, Ellipsis } from '../components/icons';
+import { Mic2, Ellipsis, Maximize, Minimize } from '../components/icons';
 
 const SPLIT_KEY = 'ytp.nowPlaying.split';
 const SPLIT_DEFAULT = 380;
@@ -22,7 +22,13 @@ const readSplit = (): number => {
  * Big orbit art. In lyrics mode the art pane slides to the left and lyrics grow into the rest;
  * the border between them can be dragged (or moved with the arrow keys) and the width is remembered.
  */
-export function NowPlaying({ lyricsMode, setLyricsMode, lyrics }: { lyricsMode: boolean; setLyricsMode: (v: boolean) => void; lyrics: ReactNode }): ReactNode {
+export function NowPlaying({ lyricsMode, setLyricsMode, lyrics, fullscreen, onFullscreen }: {
+  lyricsMode: boolean;
+  setLyricsMode: (v: boolean) => void;
+  lyrics: ReactNode;
+  fullscreen: boolean;
+  onFullscreen: () => void;
+}): ReactNode {
   const s = usePlayer();
   const pos = usePosition();
   const root = useRef<HTMLDivElement>(null);
@@ -62,10 +68,12 @@ export function NowPlaying({ lyricsMode, setLyricsMode, lyrics }: { lyricsMode: 
       </div>
     );
 
-  const full = Math.min(420, Math.max(260, innerHeight - 360));
+  // Height left over for the title and controls; full screen has no title bar or player bar to share it with.
+  const chrome = fullscreen ? 320 : 360;
+  const full = Math.min(fullscreen ? 600 : 420, Math.max(260, innerHeight - chrome));
   const effSplit = clampSplit(split);
   // In lyrics mode the art follows the pane width, but never outgrows the full-size layout.
-  const size = lyricsMode ? Math.max(160, Math.min(full, effSplit - 100, innerHeight - 420)) : full;
+  const size = lyricsMode ? Math.max(160, Math.min(full, effSplit - 100, innerHeight - chrome - 60)) : full;
 
   const startDrag = (e: React.PointerEvent<HTMLDivElement>): void => {
     if (e.button !== 0) return;
@@ -118,6 +126,9 @@ export function NowPlaying({ lyricsMode, setLyricsMode, lyrics }: { lyricsMode: 
             </button>
             <button className="icon-btn" aria-label="More" onClick={(e) => openMenu(e, trackMenu(t))}>
               <Ellipsis size={18} />
+            </button>
+            <button className={`icon-btn ${fullscreen ? 'on' : ''}`} aria-label={fullscreen ? 'Exit full screen' : 'Full screen'} title={fullscreen ? 'Exit full screen (Esc)' : 'Full screen (F11)'} onClick={onFullscreen}>
+              {fullscreen ? <Minimize size={18} /> : <Maximize size={18} />}
             </button>
           </div>
         </div>

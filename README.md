@@ -8,6 +8,7 @@ Built with Electron, React and TypeScript.
 - Discord Rich Presence
 - ListenBrainz scrobbling (Last.fm optional)
 - Themes: Dynamic (accent taken from the album art), Dark, AMOLED, Light, plus your own
+- Full screen Now Playing (F11)
 - System tray, always-on-top mini player, Windows media controls and customizable global hotkeys
 - Auto-updates from GitHub Releases
 

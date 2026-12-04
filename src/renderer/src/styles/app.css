@@ -2098,3 +2098,35 @@ select option {
 .signin .signin-actions .btn {
   margin: 0;
 }
+
+/* ============ full screen ============ */
+/* Only Now Playing over the backdrop: no title bar, rail, side panel or player bar. */
+.app.fullscreen {
+  display: block;
+}
+.app.fullscreen .content {
+  height: 100%;
+  padding: 40px 48px;
+  overflow: hidden;
+}
+.app.fullscreen .nowplaying {
+  height: calc(100vh - 80px);
+}
+.fs-exit {
+  position: fixed;
+  z-index: 7;
+  top: 20px;
+  right: 20px;
+  width: 40px;
+  height: 40px;
+  transition: opacity var(--dur-slow) var(--ease);
+}
+/* After a few idle seconds the cursor and the exit button fade away; any movement brings them back. */
+.app.fullscreen.idle,
+.app.fullscreen.idle * {
+  cursor: none !important;
+}
+.app.fullscreen.idle .fs-exit {
+  opacity: 0;
+  pointer-events: none;
+}

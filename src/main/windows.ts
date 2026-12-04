@@ -60,7 +60,7 @@ export function createMainWindow(): BrowserWindow {
   if (s.window.maximized) main.maximize();
 
   const saveBounds = (): void => {
-    if (!main || main.isDestroyed() || main.isMinimized()) return;
+    if (!main || main.isDestroyed() || main.isMinimized() || main.isFullScreen()) return;
     const maximized = main.isMaximized();
     const b = maximized ? main.getNormalBounds() : main.getBounds();
     updateSettings({ window: { width: b.width, height: b.height, x: b.x, y: b.y, maximized } });
@@ -83,6 +83,10 @@ export function createMainWindow(): BrowserWindow {
     }
   });
   main.on('closed', () => (main = null));
+  main.on('enter-full-screen', () => main?.webContents.send('app:fullScreen', true));
+  main.on('leave-full-screen', () => main?.webContents.send('app:fullScreen', false));
+  // Hiding to the tray while in full screen would bring it back full screen with no way out but Esc.
+  main.on('hide', () => main?.isFullScreen() && main.setFullScreen(false));
 
   main.webContents.on('did-finish-load', () => main?.webContents.setZoomFactor(getSettings().zoom));
   main.once('ready-to-show', () => {

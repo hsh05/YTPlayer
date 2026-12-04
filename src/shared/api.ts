@@ -116,6 +116,9 @@ export interface YtpApi {
     onZoom(cb: (z: number) => void): Unsubscribe;
     onNavigate(cb: (route: string) => void): Unsubscribe;
     logError(message: string): void;
+    /** Real OS full screen for the main window; the renderer hides its chrome while it is on. */
+    setFullScreen(on: boolean): Promise<boolean>;
+    onFullScreen(cb: (on: boolean) => void): Unsubscribe;
   };
 }
 

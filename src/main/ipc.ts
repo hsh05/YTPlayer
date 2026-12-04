@@ -176,6 +176,12 @@ export function registerCoreIpc(): void {
   handle('app:toggleMini', () => toggleMini());
   handle('app:closeMini', () => closeMini());
   handle('app:showMain', () => showMain());
+  handle('app:setFullScreen', (e, on) => {
+    const w = mainWindow();
+    if (!w || e.sender !== w.webContents || typeof on !== 'boolean') throw new Error('invalid argument');
+    w.setFullScreen(on);
+    return on;
+  });
   handle('app:zoom', (_e, d) => {
     const cur = getSettings().zoom;
     const steps = [0.5, 0.67, 0.75, 0.8, 0.9, 1, 1.1, 1.25, 1.5, 1.75, 2];

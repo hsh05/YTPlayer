@@ -14,7 +14,8 @@ const EVENTS: Record<string, string> = {
   'scrobble:onStatus': 'scrobble:status',
   'updates:onStatus': 'updates:status',
   'app:onZoom': 'app:zoom',
-  'app:onNavigate': 'app:navigate'
+  'app:onNavigate': 'app:navigate',
+  'app:onFullScreen': 'app:fullScreen'
 };
 
 const SHAPE: Record<keyof YtpApi, string[]> = {
@@ -35,7 +36,7 @@ const SHAPE: Record<keyof YtpApi, string[]> = {
   updates: ['status', 'check', 'install', 'onStatus'],
   app: [
     'info', 'openLogs', 'openExternal', 'toggleMini', 'showMain', 'closeMini', 'setTitleBar', 'zoom', 'onZoom',
-    'onNavigate', 'logError'
+    'onNavigate', 'logError', 'setFullScreen', 'onFullScreen'
   ]
 };
 

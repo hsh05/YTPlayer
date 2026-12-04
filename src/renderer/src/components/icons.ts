@@ -44,6 +44,7 @@ export {
   Check,
   ExternalLink,
   Maximize,
+  Minimize,
   ZoomIn,
   ZoomOut
 } from 'lucide-react';

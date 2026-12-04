@@ -60,6 +60,29 @@ export async function devShots(win: BrowserWindow, dir: string): Promise<void> {
     console.log('DEVSHOT_DONE', await js(`localStorage.getItem('ytp.nowPlaying.split') + ' ' + __ytp.player.getSnapshot().track?.title`));
     return;
   }
+  if (process.env.YTP_SHOT_STEPS === 'fs') {
+    // Full screen layout. The window stays hidden: the renderer gets the 'app:fullScreen' event
+    // directly instead of the window really going full screen over the user's desktop.
+    const chrome = `JSON.stringify({fs:!!document.querySelector('.app.fullscreen'),tb:!!document.querySelector('.titlebar'),rail:!!document.querySelector('.rail'),bar:!!document.querySelector('.playerbar'),panel:!!document.querySelector('.sidepanel'),exit:!!document.querySelector('.fs-exit'),route:location.hash})`;
+    const steps: [string, () => unknown, number][] = [
+      ['fs0search', () => js(`__ytp.router.go({name:'search', q:'laufey clockwork'})`), 7000],
+      ['fs1home', () => js(`document.querySelector('.search-songs .track-row')?.dispatchEvent(new MouseEvent('dblclick',{bubbles:true})); document.querySelector('[aria-label="Up next"]')?.click(); __ytp.router.go({name:'home'})`), 8000],
+      ['fs2on', () => win.webContents.send('app:fullScreen', true), 2000],
+      ['fs3lyrics', () => js(`document.querySelector('[aria-label="Lyrics mode"]')?.click()`), 2500],
+      ['fs3b', () => undefined, 1500],
+      ['fs4idle', () => js(`document.querySelector('[aria-label="Lyrics mode"]')?.click()`), 3500],
+      ['fs5off', () => win.webContents.send('app:fullScreen', false), 2000]
+    ];
+    for (const [name, run, ms] of steps) {
+      await Promise.resolve(run()).catch((e) => log.warn(`[devshot] step ${name} failed`, e));
+      await wait(ms);
+      await shot(name);
+      console.log('FS', name, await js(chrome + ` + ' idle=' + !!document.querySelector('.app.idle')`));
+      console.log('FSGEOM', name, await js(`JSON.stringify({vh:innerHeight,vw:innerWidth,lyrics:!!document.querySelector('.lyrics-mode'),...Object.fromEntries(['.np-left .ring','.np-meta h1','.np-row','.np-lyrics','.fs-exit'].map((q)=>{const e=document.querySelector(q);if(!e)return[q,null];const r=e.getBoundingClientRect();return[q,[Math.round(r.left),Math.round(r.top),Math.round(r.right),Math.round(r.bottom),getComputedStyle(e).opacity]]}))})`));
+    }
+    console.log('DEVSHOT_DONE');
+    return;
+  }
   if (process.env.YTP_SHOT_STEPS === 'mini') {
     // Opens the mini player and leaves it up for manual click testing.
     const m = openMini();
