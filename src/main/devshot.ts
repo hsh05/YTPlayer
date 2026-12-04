@@ -65,12 +65,15 @@ export async function devShots(win: BrowserWindow, dir: string): Promise<void> {
     // directly instead of the window really going full screen over the user's desktop.
     const chrome = `JSON.stringify({fs:!!document.querySelector('.app.fullscreen'),tb:!!document.querySelector('.titlebar'),rail:!!document.querySelector('.rail'),bar:!!document.querySelector('.playerbar'),panel:!!document.querySelector('.sidepanel'),exit:!!document.querySelector('.fs-exit'),route:location.hash})`;
     const steps: [string, () => unknown, number][] = [
-      ['fs0search', () => js(`__ytp.router.go({name:'search', q:'laufey clockwork'})`), 7000],
+      ['fs0search', () => js(`__ytp.router.go({name:'search', q:process.env.YTP_SHOT_Q ?? 'laufey clockwork'})`), 7000],
       ['fs1home', () => js(`document.querySelector('.search-songs .track-row')?.dispatchEvent(new MouseEvent('dblclick',{bubbles:true})); document.querySelector('[aria-label="Up next"]')?.click(); __ytp.router.go({name:'home'})`), 8000],
       ['fs2on', () => win.webContents.send('app:fullScreen', true), 2000],
       ['fs3lyrics', () => js(`document.querySelector('[aria-label="Lyrics mode"]')?.click()`), 2500],
       ['fs3b', () => undefined, 1500],
       ['fs4idle', () => js(`document.querySelector('[aria-label="Lyrics mode"]')?.click()`), 3500],
+      ['fs4narrow', () => js(`document.head.insertAdjacentHTML('beforeend','<style id=t>.np-meta{width:90px}</style>')`), 700],
+      ['fs4scroll', () => undefined, 1500],
+      ['fs4wide', () => js(`document.getElementById('t').remove()`), 700],
       ['fs5off', () => win.webContents.send('app:fullScreen', false), 2000]
     ];
     for (const [name, run, ms] of steps) {
@@ -78,6 +81,7 @@ export async function devShots(win: BrowserWindow, dir: string): Promise<void> {
       await wait(ms);
       await shot(name);
       console.log('FS', name, await js(chrome + ` + ' idle=' + !!document.querySelector('.app.idle')`));
+      console.log('MARQUEE', name, await js(`(()=>{const m=document.querySelector('.marquee');if(!m)return 'none';const t=m.querySelector('.marquee-track');return m.className+' box='+m.clientWidth+' text='+t.firstChild.offsetWidth+' anim='+getComputedStyle(t).animationDuration+' x='+new DOMMatrix(getComputedStyle(t).transform).m41.toFixed(1)+' sub='+getComputedStyle(document.querySelector('.np-sub')).opacity})()`));
       console.log('FSGEOM', name, await js(`JSON.stringify({vh:innerHeight,vw:innerWidth,lyrics:!!document.querySelector('.lyrics-mode'),...Object.fromEntries(['.np-left .ring','.np-meta h1','.np-controls .seek, .np-controls > :first-child','.np-row','.np-lyrics','.fs-exit'].map((q)=>{const e=document.querySelector(q);if(!e)return[q,null];const r=e.getBoundingClientRect();const c=getComputedStyle(e);const top=document.elementFromPoint((r.left+r.right)/2,(r.top+r.bottom)/2);return[q,[Math.round(r.left),Math.round(r.top),Math.round(r.right),Math.round(r.bottom),c.opacity,c.color,c.visibility,top&&(top.className.baseVal??top.className)]]}))})`));
     }
     console.log('DEVSHOT_DONE');

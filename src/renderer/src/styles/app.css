@@ -2123,9 +2123,10 @@ select option {
   height: 40px;
   transition: opacity var(--dur-slow) var(--ease);
 }
-/* After a few idle seconds the cursor, the exit button and the button row fade away; any movement or key
-   brings them back. The title, ring and progress bar always stay. */
-.app.fullscreen .np-row {
+/* After 1.5 idle seconds the cursor, the exit button, the artist line and the button row fade away; any
+   movement or key brings them back. The title, ring and progress bar always stay. */
+.app.fullscreen .np-row,
+.app.fullscreen .np-sub {
   transition: opacity var(--dur-slow) var(--ease);
 }
 .app.fullscreen.idle,
@@ -2133,7 +2134,50 @@ select option {
   cursor: none !important;
 }
 .app.fullscreen.idle .fs-exit,
-.app.fullscreen.idle .np-row {
+.app.fullscreen.idle .np-row,
+.app.fullscreen.idle .np-sub {
   opacity: 0;
   pointer-events: none;
+}
+
+/* ============ marquee (long titles scroll) ============ */
+.marquee {
+  display: block;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.marquee.on {
+  text-overflow: clip;
+  /* soft edges while scrolling */
+  mask-image: linear-gradient(90deg, transparent, #000 24px, #000 calc(100% - 24px), transparent);
+}
+.marquee-track,
+.marquee-track > span {
+  display: inline-block;
+}
+.marquee.on .marquee-track {
+  animation: marquee linear infinite;
+}
+@keyframes marquee {
+  0%,
+  20% {
+    transform: none;
+  }
+  100% {
+    transform: translateX(var(--mq-shift));
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .marquee.on {
+    text-overflow: ellipsis;
+    mask-image: none;
+  }
+  .marquee.on .marquee-track {
+    animation: none;
+    display: inline;
+  }
+  .marquee-copy {
+    display: none;
+  }
 }

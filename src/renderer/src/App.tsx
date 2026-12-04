@@ -158,7 +158,7 @@ function TitleBarMinimal(): ReactNode {
 }
 
 /** True after a few seconds without mouse or key activity while `on`; used to hide the cursor and exit button. */
-function useIdle(on: boolean, ms = 2500): boolean {
+function useIdle(on: boolean, ms = 1500): boolean {
   const [idle, setIdle] = useState(false);
   useEffect(() => {
     if (!on) {

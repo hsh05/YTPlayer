@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { usePlayer, usePosition } from '../lib/hooks';
 import { player } from '../player/PlayerService';
-import { Art, Artists } from '../components/media';
+import { Art, Artists, Marquee } from '../components/media';
 import { LikeButtons, Ring, SeekBar, Transport } from '../components/shell';
 import { openMenu } from '../ui/overlays';
 import { trackMenu } from '../components/actions';
@@ -110,7 +110,9 @@ export function NowPlaying({ lyricsMode, setLyricsMode, lyrics, fullscreen, onFu
           <Art src={t.thumbnail} size={size} round className={`np-art ${s.isPlaying ? 'spin slow' : 'spin slow paused'}`} />
         </Ring>
         <div className="np-meta">
-          <h1 title={t.title}>{t.title}</h1>
+          <h1>
+            <Marquee text={t.title} />
+          </h1>
           <div className="np-sub">
             <Artists t={t} />
             {t.album?.name ? ` · ${t.album.name}` : ''}

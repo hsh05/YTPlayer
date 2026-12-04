@@ -1,4 +1,4 @@
-import { memo, useState, type ReactNode } from 'react';
+import { memo, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import { Music, Play, Pause } from './icons';
 import type { MediaItem, Shelf as ShelfT, Track } from '@shared/types';
 import { player } from '../player/PlayerService';
@@ -225,5 +225,50 @@ export function ErrorState({ error, retry }: { error: string; retry?: () => void
         </button>
       )}
     </div>
+  );
+}
+
+const MARQUEE_GAP = 64; // px between the end of the text and its repeat
+const MARQUEE_SPEED = 35; // px per second
+const MARQUEE_HOLD = 0.2; // share of each loop spent paused at the start
+
+/**
+ * One line of text. If it is wider than its box it scrolls slowly to the left and loops,
+ * pausing at the start of each loop; otherwise it just sits there.
+ */
+export function Marquee({ text }: { text: string }): ReactNode {
+  const box = useRef<HTMLSpanElement>(null);
+  const first = useRef<HTMLSpanElement>(null);
+  const [width, setWidth] = useState(0); // text width while it overflows, else 0
+  useLayoutEffect(() => {
+    const b = box.current;
+    const f = first.current;
+    if (!b || !f) return;
+    const measure = (): void => {
+      const w = f.offsetWidth;
+      setWidth(w > b.clientWidth + 1 ? w : 0);
+    };
+    measure();
+    const ro = new ResizeObserver(measure);
+    ro.observe(b);
+    ro.observe(f); // the font size changes in lyrics mode
+    return () => ro.disconnect();
+  }, [text]);
+  const dist = width + MARQUEE_GAP;
+  return (
+    <span ref={box} className={`marquee ${width ? 'on' : ''}`} title={text}>
+      <span
+        className="marquee-track"
+        key={text}
+        style={width ? ({ '--mq-shift': `${-dist}px`, animationDuration: `${dist / MARQUEE_SPEED / (1 - MARQUEE_HOLD)}s` } as React.CSSProperties) : undefined}
+      >
+        <span ref={first}>{text}</span>
+        {width > 0 && (
+          <span className="marquee-copy" aria-hidden style={{ paddingLeft: MARQUEE_GAP }}>
+            {text}
+          </span>
+        )}
+      </span>
+    </span>
   );
 }
