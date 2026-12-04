@@ -2123,20 +2123,38 @@ select option {
   height: 40px;
   transition: opacity var(--dur-slow) var(--ease);
 }
-/* After 1.5 idle seconds the cursor, the exit button, the artist line and the button row fade away; any
-   movement or key brings them back. The title, ring and progress bar always stay. */
-.app.fullscreen .np-row,
+/* After 1.5 idle seconds the cursor and exit button fade away, and the artist line and button row fold up
+   so the title sits right above the progress bar; any movement or key brings them back. The title, ring and
+   progress bar always stay. */
+.app.fullscreen .np-sub,
+.app.fullscreen .np-row {
+  transition: opacity var(--dur-slow) var(--ease), max-height var(--dur-slow) var(--ease), margin var(--dur-slow) var(--ease);
+}
 .app.fullscreen .np-sub {
-  transition: opacity var(--dur-slow) var(--ease);
+  max-height: 2.6em;
+  overflow: hidden;
+}
+.app.fullscreen .np-controls {
+  gap: 0;
+}
+.app.fullscreen .np-row {
+  max-height: 80px;
+  margin-top: 10px;
 }
 .app.fullscreen.idle,
 .app.fullscreen.idle * {
   cursor: none !important;
 }
-.app.fullscreen.idle .fs-exit,
-.app.fullscreen.idle .np-row,
-.app.fullscreen.idle .np-sub {
+.app.fullscreen.idle .fs-exit {
   opacity: 0;
+  pointer-events: none;
+}
+.app.fullscreen.idle .np-sub,
+.app.fullscreen.idle .np-row {
+  opacity: 0;
+  max-height: 0;
+  margin-top: 0;
+  overflow: hidden;
   pointer-events: none;
 }
 
@@ -2149,8 +2167,8 @@ select option {
 }
 .marquee.on {
   text-overflow: clip;
-  /* soft edges while scrolling */
-  mask-image: linear-gradient(90deg, transparent, #000 24px, #000 calc(100% - 24px), transparent);
+  /* the cut-off end fades out; the start stays crisp */
+  mask-image: linear-gradient(90deg, #000 calc(100% - 32px), transparent);
 }
 .marquee-track,
 .marquee-track > span {

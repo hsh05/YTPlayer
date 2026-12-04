@@ -110,10 +110,10 @@ Discord **desktop** app must be running.
    ✅ The window fills the screen and shows only Now Playing: no title bar, left rail, side panel or player
    bar. The controls under the art still work, and lyrics mode (mic button) and its divider work too.
    Leave the mouse still for ~1.5 s: ✅ the cursor, the exit button (top right), the artist/album line and
-   the row of buttons fade out, while the title, ring and progress bar (with times) stay; move the mouse
+   the row of buttons fade out and fold away, so the title sits just above the progress bar (with times); move the mouse
    or press a key and they come back.
 7. Play a song whose title is too long for Now Playing (in or out of full screen). ✅ After a short pause
-   the title scrolls slowly to the left and loops, with soft edges. A title that fits doesn't move. Leave with **Esc**, **F11**, the exit button or the button under the art:
+   the title scrolls slowly to the left and loops; the start of the text stays crisp and only the cut-off end fades. A title that fits doesn't move. Leave with **Esc**, **F11**, the exit button or the button under the art:
    ✅ the normal layout returns, with the side panel as it was.
 
 ## 9. Media keys and Windows media controls
