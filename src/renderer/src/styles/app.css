@@ -2121,12 +2121,17 @@ select option {
   height: 40px;
   transition: opacity var(--dur-slow) var(--ease);
 }
-/* After a few idle seconds the cursor and the exit button fade away; any movement brings them back. */
+/* After a few idle seconds the cursor, the exit button and the button row fade away; any movement or key
+   brings them back. The title, ring and progress bar always stay. */
+.app.fullscreen .np-row {
+  transition: opacity var(--dur-slow) var(--ease);
+}
 .app.fullscreen.idle,
 .app.fullscreen.idle * {
   cursor: none !important;
 }
-.app.fullscreen.idle .fs-exit {
+.app.fullscreen.idle .fs-exit,
+.app.fullscreen.idle .np-row {
   opacity: 0;
   pointer-events: none;
 }

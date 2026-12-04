@@ -109,8 +109,9 @@ Discord **desktop** app must be running.
 6. Full screen: press **F11**, or the full screen button (four corners) in the player bar or on Now Playing.
    ✅ The window fills the screen and shows only Now Playing: no title bar, left rail, side panel or player
    bar. The controls under the art still work, and lyrics mode (mic button) and its divider work too.
-   Leave the mouse still for ~3 s: ✅ the cursor and the exit button (top right) fade out; move it and
-   they come back. Leave with **Esc**, **F11**, the exit button or the button under the art:
+   Leave the mouse still for ~3 s: ✅ the cursor, the exit button (top right) and the row of buttons under
+   the progress bar fade out, while the title, artist, ring and progress bar (with times) stay; move the
+   mouse or press a key and they come back. Leave with **Esc**, **F11**, the exit button or the button under the art:
    ✅ the normal layout returns, with the side panel as it was.
 
 ## 9. Media keys and Windows media controls

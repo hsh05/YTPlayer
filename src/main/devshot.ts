@@ -78,7 +78,7 @@ export async function devShots(win: BrowserWindow, dir: string): Promise<void> {
       await wait(ms);
       await shot(name);
       console.log('FS', name, await js(chrome + ` + ' idle=' + !!document.querySelector('.app.idle')`));
-      console.log('FSGEOM', name, await js(`JSON.stringify({vh:innerHeight,vw:innerWidth,lyrics:!!document.querySelector('.lyrics-mode'),...Object.fromEntries(['.np-left .ring','.np-meta h1','.np-row','.np-lyrics','.fs-exit'].map((q)=>{const e=document.querySelector(q);if(!e)return[q,null];const r=e.getBoundingClientRect();return[q,[Math.round(r.left),Math.round(r.top),Math.round(r.right),Math.round(r.bottom),getComputedStyle(e).opacity]]}))})`));
+      console.log('FSGEOM', name, await js(`JSON.stringify({vh:innerHeight,vw:innerWidth,lyrics:!!document.querySelector('.lyrics-mode'),...Object.fromEntries(['.np-left .ring','.np-meta h1','.np-controls .seek, .np-controls > :first-child','.np-row','.np-lyrics','.fs-exit'].map((q)=>{const e=document.querySelector(q);if(!e)return[q,null];const r=e.getBoundingClientRect();return[q,[Math.round(r.left),Math.round(r.top),Math.round(r.right),Math.round(r.bottom),getComputedStyle(e).opacity]]}))})`));
     }
     console.log('DEVSHOT_DONE');
     return;
