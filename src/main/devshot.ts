@@ -36,6 +36,56 @@ export async function devShots(win: BrowserWindow, dir: string): Promise<void> {
     ['signinPaste', `[...document.querySelectorAll('.signin button')].find((b)=>b.textContent.includes('browser'))?.click()`, 1500],
     ['signinError', `(()=>{const t=document.querySelector('.signin-textarea');const set=Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype,'value').set;set.call(t,'accept: */*\\ncookie: PREF=f6=40000000');t.dispatchEvent(new Event('input',{bubbles:true}));setTimeout(()=>document.querySelector('.signin-actions .btn.primary').click(),200)})()`, 2500]
   ];
+  if (process.env.YTP_SHOT_STEPS === 'readme') {
+    // README screenshots at a fixed size. Captures twice because the first capture of a hidden
+    // window can show the previous frame. Toasts are hidden so a test profile's errors don't show.
+    win.setContentSize(1440, 900);
+    await wait(500);
+    const still = async (name: string): Promise<void> => {
+      // wait (up to 8 s) for every visible image to finish loading
+      await js(`new Promise((r)=>{const t=Date.now();const f=()=>[...document.images].every((i)=>i.complete)||Date.now()-t>8000?r(0):setTimeout(f,200);f()})`);
+      await win.webContents.capturePage();
+      await wait(400);
+      await shot(name);
+    };
+    await js(`document.head.insertAdjacentHTML('beforeend','<style>.toast,.toasts,.pb-error{display:none!important}</style>')`);
+    const q = process.env.YTP_SHOT_Q ?? 'laufey clockwork';
+    const steps: [string | null, string | (() => unknown), number][] = [
+      [null, '', 6000],
+      ['search', `__ytp.router.go({name:'search', q:${JSON.stringify(q)}})`, 7000],
+      [null, `document.querySelector('.search-songs .track-row')?.dispatchEvent(new MouseEvent('dblclick',{bubbles:true}))`, 6000],
+      ['queue', `document.querySelector('[aria-label="Up next"]')?.click()`, 2500],
+      ['nowplaying', `document.querySelector('[aria-label="Up next"]')?.click(); __ytp.router.go({name:'now'})`, 4000],
+      ['lyrics', `document.querySelector('[aria-label="Lyrics mode"]')?.click()`, 5000],
+      [null, `console.log('ROW', document.querySelector('.np-row').scrollWidth, document.querySelector('.np-left').clientWidth)`, 0],
+      [null, `document.querySelector('[aria-label="Lyrics mode"]')?.click()`, 1500],
+      ['fullscreen', () => win.webContents.send('app:fullScreen', true), 4000],
+      [null, () => win.webContents.send('app:fullScreen', false), 1500],
+      ['album', `__ytp.router.go({name:'search', q:'random access memories'}); setTimeout(()=>document.querySelector('.card:not(.card-round)')?.click(), 5000)`, 11000],
+      ['settings', `__ytp.router.go({name:'settings'}); setTimeout(()=>document.getElementById('appearance')?.scrollIntoView(), 1500)`, 3500],
+      ['light', `window.ytp.settings.set({theme:'light'}); __ytp.router.go({name:'now'})`, 3500],
+      [null, `window.ytp.settings.set({theme:'dynamic'})`, 1500]
+    ];
+    for (const [name, run, ms] of steps) {
+      try {
+        if (typeof run === 'function') run();
+        else if (run) await js(run);
+      } catch (e) {
+        log.warn(`[devshot] step ${name} failed`, e);
+      }
+      await wait(ms);
+      if (name) await still(name);
+    }
+    const m = openMini();
+    m.setPosition(-3000, -3000);
+    await wait(3000);
+    await m.webContents.capturePage();
+    await wait(400);
+    writeFileSync(join(dir, 'mini.png'), (await m.webContents.capturePage()).toPNG());
+    m.close();
+    console.log('DEVSHOT_DONE');
+    return;
+  }
   if (process.env.YTP_SHOT_STEPS === 'np') {
     // Now Playing → lyrics mode transition (mid-animation frames) and the resizable divider.
     const drag = (from: number, to: number): string =>
