@@ -31,6 +31,14 @@ jobs:
 
       - run: npm run typecheck
 
+      # electron-builder uploads the installer and its blockmap in parallel; if the
+      # release doesn't exist yet, each upload creates its own (duplicate) release.
+      - name: Create the GitHub release
+        shell: bash
+        run: gh release view "$GITHUB_REF_NAME" >/dev/null 2>&1 || gh release create "$GITHUB_REF_NAME" --title "$GITHUB_REF_NAME" --generate-notes
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
       - name: Build and publish installer
         run: npm run release
         env:
