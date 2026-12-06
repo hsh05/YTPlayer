@@ -1188,6 +1188,10 @@ input[type='range'].slider::-webkit-slider-thumb {
 .nowplaying.lyrics-mode .np-meta h1 {
   font-size: 22px;
 }
+/* The narrow lyrics-mode column has no room for it; F11, the player bar and the corner button cover it. */
+.nowplaying.lyrics-mode .np-fs {
+  display: none;
+}
 .nowplaying.lyrics-mode .transport.big {
   gap: 6px;
 }

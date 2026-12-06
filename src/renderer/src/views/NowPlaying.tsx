@@ -129,7 +129,7 @@ export function NowPlaying({ lyricsMode, setLyricsMode, lyrics, fullscreen, onFu
             <button className="icon-btn" aria-label="More" onClick={(e) => openMenu(e, trackMenu(t))}>
               <Ellipsis size={18} />
             </button>
-            <button className={`icon-btn ${fullscreen ? 'on' : ''}`} aria-label={fullscreen ? 'Exit full screen' : 'Full screen'} title={fullscreen ? 'Exit full screen (Esc)' : 'Full screen (F11)'} onClick={onFullscreen}>
+            <button className={`icon-btn np-fs ${fullscreen ? 'on' : ''}`} aria-label={fullscreen ? 'Exit full screen' : 'Full screen'} title={fullscreen ? 'Exit full screen (Esc)' : 'Full screen (F11)'} onClick={onFullscreen}>
               {fullscreen ? <Minimize size={18} /> : <Maximize size={18} />}
             </button>
           </div>
