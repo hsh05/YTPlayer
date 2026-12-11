@@ -342,27 +342,49 @@ export function LikeButtons(): ReactNode {
   );
 }
 
-function VolumeControl(): ReactNode {
+export function VolumeControl({ className = '' }: { className?: string }): ReactNode {
   const s = usePlayer();
   const v = s.muted ? 0 : s.volume;
+  // The percentage shows on hover, while dragging, and briefly after a wheel or key change.
+  const [dragging, setDragging] = useState(false);
+  const [nudged, setNudged] = useState(false);
+  const nudgeTimer = useRef<number>(undefined);
+  useEffect(() => () => window.clearTimeout(nudgeTimer.current), []);
+  const nudge = (): void => {
+    setNudged(true);
+    window.clearTimeout(nudgeTimer.current);
+    nudgeTimer.current = window.setTimeout(() => setNudged(false), 900);
+  };
   return (
     <div
-      className="volume"
-      onWheel={(e) => player.setVolume(s.volume + (e.deltaY < 0 ? 0.05 : -0.05))}
+      className={`volume ${dragging || nudged ? 'adjusting' : ''} ${className}`}
+      onWheel={(e) => {
+        player.setVolume(s.volume + (e.deltaY < 0 ? 0.05 : -0.05));
+        nudge();
+      }}
     >
       <button className="icon-btn" aria-label={s.muted ? 'Unmute' : 'Mute'} onClick={() => player.toggleMute()}>
         {v === 0 ? <VolumeX size={18} /> : v < 0.5 ? <Volume1 size={18} /> : <Volume2 size={18} />}
       </button>
-      <input
-        type="range"
-        min={0}
-        max={1}
-        step={0.01}
-        value={v}
-        aria-label="Volume"
-        style={{ '--v': `${v * 100}%` } as React.CSSProperties}
-        onChange={(e) => player.setVolume(Number(e.target.value))}
-      />
+      <span className="volume-slider" style={{ '--v': `${v * 100}%`, '--vf': v } as React.CSSProperties}>
+        <input
+          type="range"
+          min={0}
+          max={1}
+          step={0.01}
+          value={v}
+          aria-label="Volume"
+          aria-valuetext={`${Math.round(v * 100)}%`}
+          onPointerDown={() => setDragging(true)}
+          onPointerUp={() => setDragging(false)}
+          onPointerCancel={() => setDragging(false)}
+          onKeyDown={nudge}
+          onChange={(e) => player.setVolume(Number(e.target.value))}
+        />
+        <span className="volume-pct" aria-hidden>
+          {Math.round(v * 100)}%
+        </span>
+      </span>
     </div>
   );
 }

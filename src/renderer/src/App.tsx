@@ -1,7 +1,7 @@
 import { useEffect, useState, type ReactNode } from 'react';
 import type { AuthState } from '@shared/types';
 import { router, parseRoute, useRoute } from './lib/router';
-import { Backdrop, PlayerBar, Rail, SidePanel, TitleBar } from './components/shell';
+import { Backdrop, PlayerBar, Rail, SidePanel, TitleBar, VolumeControl } from './components/shell';
 import { Overlays } from './ui/overlays';
 import { Lyrics } from './components/Lyrics';
 import { Home } from './views/Home';
@@ -77,6 +77,7 @@ export function App(): ReactNode {
       <div className={`app fullscreen ${idle ? 'idle' : ''}`}>
         <Backdrop />
         <main className="content">{nowPlaying}</main>
+        <VolumeControl className="fs-volume glass" />
         <button className="icon-btn fs-exit glass" aria-label="Exit full screen" title="Exit full screen (Esc)" onClick={toggleFullscreen}>
           <Minimize size={18} />
         </button>

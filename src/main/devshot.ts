@@ -115,9 +115,11 @@ export async function devShots(win: BrowserWindow, dir: string): Promise<void> {
     // directly instead of the window really going full screen over the user's desktop.
     const chrome = `JSON.stringify({fs:!!document.querySelector('.app.fullscreen'),tb:!!document.querySelector('.titlebar'),rail:!!document.querySelector('.rail'),bar:!!document.querySelector('.playerbar'),panel:!!document.querySelector('.sidepanel'),exit:!!document.querySelector('.fs-exit'),route:location.hash})`;
     const steps: [string, () => unknown, number][] = [
-      ['fs0search', () => js(`__ytp.router.go({name:'search', q:process.env.YTP_SHOT_Q ?? 'laufey clockwork'})`), 7000],
+      ['fs0search', () => js(`__ytp.router.go({name:'search', q:${JSON.stringify(process.env.YTP_SHOT_Q ?? 'laufey clockwork')}})`), 7000],
       ['fs1home', () => js(`document.querySelector('.search-songs .track-row')?.dispatchEvent(new MouseEvent('dblclick',{bubbles:true})); document.querySelector('[aria-label="Up next"]')?.click(); __ytp.router.go({name:'home'})`), 8000],
       ['fs2on', () => win.webContents.send('app:fullScreen', true), 2000],
+      // Wheel over the volume pill: the percentage bubble shows for a moment.
+      ['fs2volume', () => js(`document.querySelector('.fs-volume input')?.dispatchEvent(new WheelEvent('wheel',{deltaY:-100,bubbles:true}))`), 300],
       ['fs3lyrics', () => js(`document.querySelector('[aria-label="Lyrics mode"]')?.click()`), 2500],
       ['fs3b', () => undefined, 1500],
       ['fs4idle', () => js(`document.querySelector('[aria-label="Lyrics mode"]')?.click()`), 3500],

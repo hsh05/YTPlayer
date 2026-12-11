@@ -1091,6 +1091,42 @@ input[type='range'].slider::-webkit-slider-thumb {
 .volume input[type='range']:hover::-webkit-slider-thumb {
   transform: scale(1.25);
 }
+/* Percentage bubble that rides above the thumb (12px thumb, so it travels 6px in from each end). */
+.volume-slider {
+  position: relative;
+  display: flex;
+  align-items: center;
+}
+.volume-pct {
+  position: absolute;
+  bottom: calc(100% + 12px);
+  left: calc(6px + (100% - 12px) * var(--vf, 0.5));
+  translate: -50% 4px;
+  padding: 3px 7px;
+  border-radius: 6px;
+  background: var(--bg-elev);
+  backdrop-filter: blur(var(--blur)) saturate(var(--glass-saturate));
+  border: 1px solid var(--border);
+  color: var(--text);
+  font-size: 11px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity var(--dur-fast) var(--ease), translate var(--dur-fast) var(--ease);
+}
+.volume:hover .volume-pct,
+.volume.adjusting .volume-pct,
+.volume input:focus-visible + .volume-pct {
+  opacity: 1;
+  translate: -50% 0;
+}
+/* In full screen the pill sits at the top edge, so the bubble goes underneath instead. */
+.fs-volume .volume-pct {
+  bottom: auto;
+  top: calc(100% + 12px);
+}
 
 /* ============ orbit ring ============ */
 .ring {
@@ -2127,7 +2163,18 @@ select option {
   height: 40px;
   transition: opacity var(--dur-slow) var(--ease);
 }
-/* After 1.5 idle seconds the cursor and exit button fade away, and the artist line and button row fold up
+/* Volume pill beside the exit button; fades with it when idle. */
+.fs-volume {
+  position: fixed;
+  z-index: 7;
+  top: 20px;
+  right: 72px;
+  height: 40px;
+  padding: 0 14px 0 4px;
+  border-radius: 20px;
+  transition: opacity var(--dur-slow) var(--ease);
+}
+/* After 1.5 idle seconds the cursor, exit button and volume fade away, and the artist line and button row fold up
    so the title sits right above the progress bar; any movement or key brings them back. The title, ring and
    progress bar always stay. */
 .app.fullscreen .np-sub,
@@ -2149,7 +2196,8 @@ select option {
 .app.fullscreen.idle * {
   cursor: none !important;
 }
-.app.fullscreen.idle .fs-exit {
+.app.fullscreen.idle .fs-exit,
+.app.fullscreen.idle .fs-volume {
   opacity: 0;
   pointer-events: none;
 }
