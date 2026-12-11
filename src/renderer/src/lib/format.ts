@@ -21,6 +21,7 @@ export function totalDuration(tracks: Track[]): string {
 /** Ask Google's image CDN for a sharper/smaller variant when the URL supports it. */
 export function sized(url: string | undefined, px: number): string | undefined {
   if (!url) return url;
-  if (/googleusercontent|ggpht/.test(url)) return url.replace(/=w\d+-h\d+[^/]*$|=s\d+[^/]*$/, '') + `=w${px}-h${px}-l90-rj`;
+  // Drop whatever size/crop options the URL came with (=s1200, =w544-h544-l90-rj, =w120-c-h120-k-c0x00ffffff-no-...).
+  if (/googleusercontent|ggpht/.test(url)) return url.replace(/=[^/]*$/, '') + `=w${px}-h${px}-l90-rj`;
   return url;
 }

@@ -1,4 +1,4 @@
-import { memo, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
+import { memo, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import { Music, Play, Pause } from './icons';
 import type { MediaItem, Shelf as ShelfT, Track } from '@shared/types';
 import { player } from '../player/PlayerService';
@@ -8,13 +8,47 @@ import { artistNames, fmtTime, sized } from '../lib/format';
 import { openMenu } from '../ui/overlays';
 import { itemMenu, openItem, playCollection, trackMenu } from './actions';
 
+/**
+ * Cover art. Google's image host throttles bursts (429), so:
+ * - the largest size that has loaded for each src is remembered app-wide, and reused whenever it is big
+ *   enough, so resizing (lyrics mode, full screen) or remounting doesn't ask for the image again;
+ * - while a bigger size loads, or if it fails, the remembered one stays underneath instead of a placeholder;
+ * - a failed load is retried with backoff instead of giving up for good.
+ */
+const loadedArt = new Map<string, { px: number; url: string }>();
+const ART_RETRIES = 3;
 export function Art({ src, size, round, className = '' }: { src?: string; size: number; round?: boolean; className?: string }): ReactNode {
-  const [failed, setFailed] = useState(false);
+  const px = Math.min(544, Math.ceil((size * devicePixelRatio) / 96) * 96);
+  const cached = src ? loadedArt.get(src) : undefined;
+  const url = cached && cached.px >= px ? cached.url : sized(src, px);
+  const under = cached && cached.url !== url ? cached.url : undefined;
+  const [st, setSt] = useState({ url, tries: 0, err: false });
+  if (st.url !== url) setSt({ url, tries: 0, err: false });
+  const timer = useRef<number>(undefined);
+  useEffect(() => () => window.clearTimeout(timer.current), []);
+  const onError = (): void => {
+    const failed = url;
+    const tries = st.tries;
+    setSt((p) => (p.url === failed ? { ...p, err: true } : p));
+    if (tries >= ART_RETRIES) return;
+    window.clearTimeout(timer.current);
+    timer.current = window.setTimeout(() => setSt((p) => (p.url === failed ? { url: failed, tries: p.tries + 1, err: false } : p)), 2000 * 2 ** tries);
+  };
+  const onLoad = (): void => {
+    if (!src || !url || (cached && cached.px >= px)) return;
+    loadedArt.delete(src);
+    loadedArt.set(src, { px, url });
+    if (loadedArt.size > 1000) loadedArt.delete(loadedArt.keys().next().value!);
+  };
+  const live = url && st.url === url && !st.err;
   return (
-    <div className={`art ${round ? 'round' : ''} ${className}`} style={{ width: size, height: size }}>
-      {src && !failed ? (
-        <img src={sized(src, Math.min(544, Math.ceil((size * devicePixelRatio) / 96) * 96))} alt="" loading={size >= 100 ? 'lazy' : 'eager'} draggable={false} onError={() => setFailed(true)} />
-      ) : (
+    <div
+      className={`art ${round ? 'round' : ''} ${className}`}
+      style={{ width: size, height: size, ...(under ? { backgroundImage: `url("${under}")`, backgroundSize: 'cover', backgroundPosition: 'center' } : null) }}
+    >
+      {live ? (
+        <img key={`${url}#${st.tries}`} src={url} alt="" loading={size >= 100 ? 'lazy' : 'eager'} draggable={false} onLoad={onLoad} onError={onError} />
+      ) : under ? null : (
         <Music size={size * 0.38} />
       )}
     </div>
