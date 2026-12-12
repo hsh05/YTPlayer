@@ -23,11 +23,20 @@ function useHubState(): PlayerState | null {
 
 function useNow(on: boolean): number {
   const [now, setNow] = useState(Date.now());
+  // 4×/s while focused, once a second while another app (a game) has focus.
+  const [focused, setFocused] = useState(document.hasFocus());
+  useEffect(() => {
+    const f = (): void => setFocused(document.hasFocus());
+    addEventListener('focus', f);
+    addEventListener('blur', f);
+    return () => (removeEventListener('focus', f), removeEventListener('blur', f));
+  }, []);
   useEffect(() => {
     if (!on) return;
-    const id = setInterval(() => setNow(Date.now()), 250);
+    setNow(Date.now());
+    const id = setInterval(() => setNow(Date.now()), focused ? 250 : 1000);
     return () => clearInterval(id);
-  }, [on]);
+  }, [on, focused]);
   return now;
 }
 

@@ -1148,8 +1148,9 @@ input[type='range'].slider::-webkit-slider-thumb {
   stroke: var(--border-strong);
 }
 .ring-fill {
+  /* No transition: the position clock steps it often enough, and a transition would keep the
+     glow repainting every frame for as long as music plays. */
   filter: drop-shadow(0 0 6px var(--accent));
-  transition: stroke-dashoffset 0.25s linear;
 }
 .spin {
   animation: spin 24s linear infinite;
@@ -2250,4 +2251,12 @@ select option {
   .marquee-copy {
     display: none;
   }
+}
+
+/* Window unfocused or hidden (see markIdle in lib/hooks.ts): freeze decorative loops so the app
+   costs next to nothing while a game has focus. */
+.idle .spin,
+.idle .eq i,
+.idle .marquee.on .marquee-track {
+  animation-play-state: paused;
 }

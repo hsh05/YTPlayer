@@ -97,13 +97,18 @@ export class PlayerService {
   private changed(important = false): void {
     this.snapshot = this.build();
     for (const l of this.listeners) l(this.snapshot);
+    this.publish(important, this.snapshot);
+  }
+
+  /** Mirror state to the main process (tray, Discord, scrobblers, mini player). Position-only
+   *  updates are sent once a second: everyone there extrapolates from `at`. */
+  private publish(important: boolean, snap?: PlayerSnapshot): void {
     const now = Date.now();
-    if (important || now - this.lastPublish > 250) {
-      this.lastPublish = now;
-      const { queue: _q, loading: _l, error: _e, ...state } = this.snapshot;
-      window.ytp.player.publish(state);
-      this.updatePositionState();
-    }
+    if (!important && now - this.lastPublish < 1000) return;
+    this.lastPublish = now;
+    const { queue: _q, loading: _l, error: _e, ...state } = snap ?? this.build();
+    window.ytp.player.publish(state);
+    this.updatePositionState();
   }
 
   // ---------- queue ops ----------
@@ -445,7 +450,8 @@ export class PlayerService {
     }
     // Auto-extend the queue with radio when we're near its end (YouTube Music's autoplay).
     if (!next && this.repeat === 'off' && t && a.duration - a.currentTime < 30 && !this.radioFetching) void this.extendWithRadio(t);
-    this.changed();
+    // Only the position moved: don't re-render every subscriber (usePosition has its own clock).
+    this.publish(false);
   }
 
   private async extendWithRadio(seed: Track): Promise<void> {

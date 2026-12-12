@@ -4,21 +4,55 @@ import type { Settings } from '@shared/types';
 
 export const usePlayer = (): PlayerSnapshot => useSyncExternalStore(player.subscribe, player.getSnapshot);
 
-/** Smooth playback position (rAF while playing) without re-rendering the whole tree. */
-export function usePosition(): number {
-  const [pos, setPos] = useState(player.audio.currentTime);
-  useEffect(() => {
-    let raf = 0;
-    const tick = (): void => {
-      const s = player.getSnapshot();
-      setPos(s.loading || !player.audio.src ? s.position : player.audio.currentTime);
-      raf = requestAnimationFrame(tick);
-    };
-    tick();
-    return () => cancelAnimationFrame(raf);
-  }, []);
-  return pos;
+// ---------- playback clock ----------
+// One shared timer for every progress bar, ring and lyrics view. It ticks only while music is
+// playing and the window can be seen: 10 times a second when focused, once a second when another
+// app (a game) has focus, and not at all when hidden. A per-frame loop here used to repaint the
+// blurred player bar at the monitor's refresh rate, which cost games a lot of frames.
+const FOCUSED_MS = 100;
+const BACKGROUND_MS = 1000;
+const posListeners = new Set<() => void>();
+let pos = 0;
+let clock: ReturnType<typeof setTimeout> | undefined;
+
+const readPos = (): number => {
+  const s = player.getSnapshot();
+  return s.loading || !player.audio.src ? s.position : player.audio.currentTime;
+};
+const sample = (): void => {
+  const p = readPos();
+  if (p === pos) return;
+  pos = p;
+  posListeners.forEach((l) => l());
+};
+function schedule(): void {
+  clearTimeout(clock);
+  clock = undefined;
+  sample();
+  if (!posListeners.size || document.hidden || !player.getSnapshot().isPlaying) return;
+  clock = setTimeout(schedule, document.hasFocus() ? FOCUSED_MS : BACKGROUND_MS);
 }
+// Re-evaluate on anything that changes whether (or how fast) the clock should run.
+player.subscribe(schedule);
+document.addEventListener('visibilitychange', schedule);
+addEventListener('focus', schedule);
+addEventListener('blur', schedule);
+
+const subscribePos = (l: () => void): (() => void) => {
+  posListeners.add(l);
+  if (posListeners.size === 1) schedule();
+  return () => void posListeners.delete(l);
+};
+const getPos = (): number => pos;
+export const usePosition = (): number => useSyncExternalStore(subscribePos, getPos);
+
+// Pause purely decorative looping animations (spinning art, equalizer, marquee) while the window
+// is unfocused, so they don't keep the GPU busy behind a game.
+const markIdle = (): void => void document.documentElement.classList.toggle('idle', document.hidden || !document.hasFocus());
+markIdle();
+document.addEventListener('visibilitychange', markIdle);
+addEventListener('focus', markIdle);
+addEventListener('blur', markIdle);
 
 export interface Async<T> {
   data?: T;

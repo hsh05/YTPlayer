@@ -52,7 +52,8 @@ export function createMainWindow(): BrowserWindow {
       contextIsolation: true,
       nodeIntegration: false,
       sandbox: true,
-      backgroundThrottling: false,
+      // Leave Chromium's throttling on: when the window is hidden, minimized or covered (by a
+      // full-screen game, say) it stops drawing frames. Audio keeps playing regardless.
       spellcheck: false
     }
   });
