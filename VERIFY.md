@@ -94,6 +94,7 @@ Discord **desktop** app must be running.
 2. Pause. ✅ Status clears (or shows "Paused · …" if you turn off **Clear status when paused**).
 3. Quit Discord, play something, start Discord again. ✅ Presence comes back on its own within ~15 s.
 4. Turn the Discord toggle off. ✅ Presence disappears.
+5. Press Next 8 times quickly, then wait. ✅ Within ~20 s the status shows the song that's actually playing.
 
 ## 8. Tray, window, mini player
 
@@ -120,6 +121,8 @@ Discord **desktop** app must be running.
 
 1. Keyboard Play/Pause, Next, Previous keys. ✅ Work while YTPlayer is in the background.
 2. Press a volume key. ✅ The Windows media flyout shows the song with art and working buttons.
+   While a song plays, start a different album or playlist (or click a search result). ✅ The flyout
+   switches to the new song.
 3. Lock the PC (Win + L). ✅ Lock screen shows the song.
 4. Bluetooth headset buttons (if you have one). ✅ Play/pause/next work.
 

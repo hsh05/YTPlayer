@@ -14,6 +14,11 @@ let connecting = false;
 let retry: NodeJS.Timeout | undefined;
 let pending: NodeJS.Timeout | undefined;
 let lastKey = '';
+let busy = false;
+let dirty = false;
+const sent: number[] = []; // times of recent updates, for Discord's 5-per-20-s limit
+const LIMIT = 5;
+const WINDOW = 20_000;
 
 const enabled = (): boolean => getSettings().discord.enabled;
 
@@ -65,7 +70,32 @@ async function disconnect(): Promise<void> {
 
 function schedule(ms = 250): void {
   clearTimeout(pending);
-  pending = setTimeout(() => void push(hub.state), ms);
+  pending = setTimeout(() => void run(), ms);
+}
+
+/** Pushes the latest state, one update at a time. Updates past Discord's rate limit are dropped by
+ *  Discord without an error, which left the old song showing; so wait for room, then send the newest. */
+async function run(): Promise<void> {
+  if (busy) {
+    dirty = true;
+    return;
+  }
+  const now = Date.now();
+  while (sent.length && now - sent[0] > WINDOW) sent.shift();
+  if (sent.length >= LIMIT) {
+    schedule(sent[0] + WINDOW - now + 50);
+    return;
+  }
+  busy = true;
+  try {
+    await push(hub.state);
+  } finally {
+    busy = false;
+  }
+  if (dirty) {
+    dirty = false;
+    schedule(0);
+  }
 }
 
 async function push(s: PlayerState): Promise<void> {
@@ -76,6 +106,7 @@ async function push(s: PlayerState): Promise<void> {
     if (!t || (!s.isPlaying && cfg.hideWhenPaused)) {
       if (lastKey !== 'clear') {
         lastKey = 'clear';
+        sent.push(Date.now());
         await client.user.clearActivity();
       }
       return;
@@ -86,6 +117,7 @@ async function push(s: PlayerState): Promise<void> {
     const key = `${t.videoId}|${s.isPlaying}|${Math.round(start / 2000)}|${cfg.showButton}`;
     if (key === lastKey) return;
     lastKey = key;
+    sent.push(Date.now());
     const artists = t.artists.map((a) => a.name).join(', ');
     await client.user.setActivity({
       type: LISTENING,
@@ -99,6 +131,9 @@ async function push(s: PlayerState): Promise<void> {
     });
   } catch (e) {
     log.warn('[discord] update failed', String(e));
+    // Forget what was sent so the retry isn't skipped as "unchanged".
+    lastKey = '';
+    if (connected) schedule(5_000);
   }
 }
 
@@ -108,7 +143,11 @@ const clip = (s: string): string => (s.length < 2 ? `${s}  ` : s.length > 128 ? 
 export function initDiscord(): void {
   hub.on('state', (next: PlayerState, prev: PlayerState) => {
     const jumped = Math.abs(next.position - (prev.position + (next.at - prev.at) / 1000)) > 2;
-    if (next.track?.videoId !== prev.track?.videoId || next.isPlaying !== prev.isPlaying || jumped) schedule(next.track?.videoId !== prev.track?.videoId ? 100 : 300);
+    const trackChanged = next.track?.videoId !== prev.track?.videoId;
+    if (!trackChanged && next.isPlaying === prev.isPlaying && !jumped) return;
+    // The player pauses for a moment while each song loads: wait that out instead of clearing the
+    // status and spending two of Discord's few updates per skip.
+    schedule(!next.isPlaying ? 1500 : trackChanged ? 100 : 300);
   });
   onSettings((s, prev) => {
     if (s.discord.enabled && !prev.discord.enabled) void connect();

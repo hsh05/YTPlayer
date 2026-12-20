@@ -36,6 +36,9 @@ export class PlayerService {
   private pendingStart: number | null = null;
   private retries = 0;
   private loadToken = 0;
+  /** The track the <audio> element holds. Callers often move `index` before calling load(), so
+   *  comparing indexes can't tell a new song from a reload of the same one. */
+  private loadedTrack: Track | null = null;
   private prefetched = new Map<string, StreamInfo>();
   private reported = new Set<string>();
   private watchTimeSent = false;
@@ -195,6 +198,7 @@ export class PlayerService {
     this.original = null;
     this.index = -1;
     this.stream = null;
+    this.loadedTrack = null;
     this.changed(true);
     this.persist();
   }
@@ -346,7 +350,8 @@ export class PlayerService {
     const track = this.queue[i];
     if (!track) return;
     const token = ++this.loadToken;
-    const trackChanged = this.index !== i || this.queue[this.index]?.videoId !== track.videoId || !this.audio.src;
+    const trackChanged = this.loadedTrack !== track || !this.audio.src;
+    this.loadedTrack = track;
     this.index = i;
     this.loading = true;
     this.error = undefined;
