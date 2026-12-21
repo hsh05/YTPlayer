@@ -23,6 +23,12 @@ export function App(): ReactNode {
   const update = useUpdates();
   const [updateDismissed, setUpdateDismissed] = useState(false);
   const [fullscreen, setFullscreen] = useState(false);
+  // "Sign in again" from the expired-session banner: show the full sign-in screen (it has the
+  // paste-a-browser-session fallback for when Google blocks the in-app window).
+  const [reauth, setReauth] = useState(false);
+  useEffect(() => {
+    if (!auth?.expired) setReauth(false);
+  }, [auth?.expired]);
   const idle = useIdle(fullscreen);
 
   useEffect(() => {
@@ -58,12 +64,12 @@ export function App(): ReactNode {
   }, [fullscreen, auth?.signedIn]);
 
   if (!auth) return <div className="app boot" />;
-  if (!auth.signedIn)
+  if (!auth.signedIn || (reauth && auth.expired))
     return (
       <div className="app">
         <Backdrop />
         <TitleBarMinimal />
-        <SignIn expired={auth.expired} />
+        <SignIn expired={auth.expired} onCancel={auth.signedIn ? () => setReauth(false) : undefined} />
         <Overlays />
       </div>
     );
@@ -121,7 +127,7 @@ export function App(): ReactNode {
         {auth.expired && (
           <div className="banner glass">
             <CircleAlert size={16} /> Your Google session expired.
-            <button className="btn small primary" onClick={() => void window.ytp.auth.signIn()}>
+            <button className="btn small primary" onClick={() => setReauth(true)}>
               Sign in again
             </button>
           </div>

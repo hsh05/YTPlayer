@@ -3,7 +3,7 @@ import { useState, type ReactNode } from 'react';
 /** ipcRenderer.invoke wraps errors as "Error invoking remote method 'x': Error: msg". */
 const cleanError = (e: unknown): string => String((e as Error)?.message ?? e).replace(/^Error invoking remote method '[^']+':\s*(Error:\s*)?/, '');
 
-export function SignIn({ expired }: { expired?: boolean }): ReactNode {
+export function SignIn({ expired, onCancel }: { expired?: boolean; onCancel?: () => void }): ReactNode {
   const [busy, setBusy] = useState(false);
   const [blocked, setBlocked] = useState(false);
   const [paste, setPaste] = useState(false);
@@ -38,6 +38,11 @@ export function SignIn({ expired }: { expired?: boolean }): ReactNode {
           <button className="btn ghost small" onClick={() => setPaste(true)}>
             Google says “This browser or app may not be secure”? Use your browser’s session
           </button>
+          {onCancel && (
+            <button className="btn ghost small" onClick={onCancel}>
+              Not now
+            </button>
+          )}
           <p className="faint small">Sign-in happens on Google's own page. YTPlayer keeps the session encrypted on this PC and only ever sends it to Google.</p>
         </>
       )}
