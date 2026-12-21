@@ -2,6 +2,7 @@
 // YouTube Music access through youtubei.js (InnerTube). Everything returned to the renderer is
 // normalized into the small DTOs in @shared/types so UI code never touches parser classes.
 import vm from 'node:vm';
+import { AsyncLocalStorage } from 'node:async_hooks';
 import { join } from 'node:path';
 import { app } from 'electron';
 import { Innertube, Parser, Platform, UniversalCache, YTNodes } from 'youtubei.js';
@@ -55,15 +56,17 @@ const guardedFetch: typeof fetch = async (input, init) => {
 };
 
 // When Google expires the saved cookies, YouTube doesn't fail requests: it answers them as a
-// signed-out visitor. Count those answers so authed() can notice. Only YouTube Music web (WEB_REMIX)
+// signed-out visitor. Count those answers for each authed() call (AsyncLocalStorage, so calls running
+// at the same time don't see each other's), so it can notice. Only YouTube Music web (WEB_REMIX)
 // answers count: it always sends the cookies, while the clients used for streams don't sign in.
-let signedOutHits = 0;
+const callState = new AsyncLocalStorage<{ signedOut: number }>();
 async function noteSignedOut(res: Response): Promise<void> {
   try {
     const ctx = ((await res.json()) as any)?.responseContext;
     const params: { key: string; value: string }[] = (ctx?.serviceTrackingParams ?? []).flatMap((s: any) => s.params ?? []);
     const get = (k: string): string | undefined => params.find((p) => p.key === k)?.value;
-    if (get('c') === 'WEB_REMIX' && get('logged_in') === '0') signedOutHits++;
+    const st = callState.getStore();
+    if (st && get('c') === 'WEB_REMIX' && get('logged_in') === '0') st.signedOut++;
   } catch {
     /* not JSON */
   }
@@ -100,39 +103,62 @@ export function resetClient(): void {
 
 let refreshing: Promise<boolean> | null = null;
 
-/** Refreshes the cookies, one refresh at a time. Once the session is known to be dead, stops trying
- *  until the user signs in again, and tells the UI so it can say so. */
+/** The session is dead: stop refreshing until the user signs in again, and tell the UI. */
+function markExpired(why: string): void {
+  if (expired) return;
+  expired = true;
+  log.warn(`[ytm] session expired: ${why}`);
+  authEvents.emit('changed');
+}
+
+/** Refreshes the cookies, one refresh at a time. */
 async function recover(reason: string): Promise<boolean> {
   if (expired) return false;
   refreshing ??= (async () => {
     log.warn('[ytm] auth failure, refreshing session:', reason);
     const ok = await refreshSession();
     resetClient();
-    if (!ok) {
-      expired = true;
-      authEvents.emit('changed');
-    }
+    if (!ok) markExpired('refresh found no Google session');
     return ok;
   })().finally(() => (refreshing = null));
   return refreshing;
 }
 
+const isAuthError = (msg: string): boolean => /401|403|sign in|logged in|UNAUTHENTICATED|login required/i.test(msg);
+
+/** The retry after a refresh. A refresh only proves cookies exist, not that YouTube accepts them, so
+ *  if YouTube still answers signed out, the session is dead: say so instead of refreshing forever. */
+async function retryAfterRefresh<T>(fn: (c: Innertube) => Promise<T>): Promise<T> {
+  const st = { signedOut: 0 };
+  try {
+    const result = await callState.run(st, async () => fn(await client()));
+    if (st.signedOut) markExpired('still signed out after a refresh');
+    return result;
+  } catch (err: any) {
+    if (getCookie() && isAuthError(String(err?.message ?? err))) {
+      markExpired('still signed out after a refresh');
+      throw new Error('SESSION_EXPIRED');
+    }
+    throw err;
+  }
+}
+
 /** Wraps authenticated calls: on 401/403-style failures, or a signed-out answer, refresh the cookies
- *  once and retry. Signed-out answers are still returned when that fails (public content keeps
- *  working); calls that need the account fail with SESSION_EXPIRED. */
+ *  once and retry. Signed-out answers are still returned when the session is dead (public content
+ *  keeps working); calls that need the account fail with SESSION_EXPIRED. */
 async function authed<T>(fn: (c: Innertube) => Promise<T>): Promise<T> {
   const c = await client();
-  const before = signedOutHits;
+  const st = { signedOut: 0 };
   let result: T;
   try {
-    result = await fn(c);
+    result = await callState.run(st, () => fn(c));
   } catch (err: any) {
     const msg = String(err?.message ?? err);
-    if (!getCookie() || !/401|403|sign in|logged in|UNAUTHENTICATED|login required/i.test(msg)) throw err;
+    if (!getCookie() || !isAuthError(msg)) throw err;
     if (!(await recover(msg))) throw new Error('SESSION_EXPIRED');
-    return fn(await client());
+    return retryAfterRefresh(fn);
   }
-  if (signedOutHits !== before && getCookie() && (await recover('YouTube answered as signed out'))) return fn(await client());
+  if (st.signedOut && getCookie() && (await recover('YouTube answered as signed out'))) return retryAfterRefresh(fn);
   return result;
 }
 
