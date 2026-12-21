@@ -52,7 +52,12 @@ export function registerCoreIpc(): void {
   handle('auth:state', () => ytm.authState());
   handle('auth:signIn', async () => {
     const r = await signIn(mainWindow() ?? undefined);
-    if (r === 'ok') ytm.resetClient();
+    if (r === 'ok') {
+      // signIn() already announced the change, but before the old client (and its "expired" flag)
+      // was dropped: announce again so the banner goes away.
+      ytm.resetClient();
+      authEvents.emit('changed');
+    }
     return r;
   });
   // Sign in with a session copied from the user's own browser. The pasted text stays in main;

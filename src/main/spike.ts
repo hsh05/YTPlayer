@@ -9,6 +9,8 @@ const pass = (k: string, v: string): void => void (results[k] = `PASS ${v}`);
 const fail = (k: string, v: string): void => void (results[k] = `FAIL ${v}`);
 
 export async function runSpike(): Promise<void> {
+  // Hidden windows (session refresh, audio test) come and go; don't quit when the last one closes.
+  app.on('window-all-closed', () => undefined);
   try {
     const s = await ytm.search('Daft Punk Get Lucky');
     const song = s.songs[0]?.track;
@@ -50,6 +52,14 @@ export async function runSpike(): Promise<void> {
 
     const lyr = await ytm.lyricsFromYouTube(song.videoId);
     pass('ytLyrics', lyr ? `${lyr.length} chars` : 'none');
+
+    try {
+      const home = await ytm.home();
+      const auth = await ytm.authState();
+      pass('home', `${home.shelves.length} shelves; auth=${JSON.stringify({ signedIn: auth.signedIn, expired: !!auth.expired, account: auth.account?.name ? 'yes' : 'no' })}`);
+    } catch (e) {
+      fail('home', String((e as Error).message ?? e));
+    }
 
     try {
       const lib = await ytm.library();

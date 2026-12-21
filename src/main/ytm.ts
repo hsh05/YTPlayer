@@ -20,7 +20,7 @@ import type {
   StreamInfo,
   Track
 } from '@shared/types';
-import { getCookie, refreshSession } from './auth';
+import { authEvents, getCookie, refreshSession } from './auth';
 import { log } from './logger';
 import { mintPoToken } from './potoken';
 import { getSettings, updateSettings } from './store';
@@ -44,13 +44,30 @@ const GOOGLE_HOST = /(^|\.)(youtube\.com|google\.com|googleapis\.com|googlevideo
 const guardedFetch: typeof fetch = async (input, init) => {
   const url = new URL(typeof input === 'string' ? input : input instanceof URL ? input.href : input.url);
   if (!GOOGLE_HOST.test(url.hostname)) throw new Error(`Blocked non-Google request from InnerTube client: ${url.hostname}`);
+  let res: Response;
   if (input instanceof Request) {
     const headers = new Headers(input.headers);
     headers.set('user-agent', CHROME_UA);
-    return fetch(new Request(input, { headers }), init);
-  }
-  return fetch(input, init);
+    res = await fetch(new Request(input, { headers }), init);
+  } else res = await fetch(input, init);
+  if (getCookie() && url.pathname.startsWith('/youtubei/') && res.ok) await noteSignedOut(res.clone());
+  return res;
 };
+
+// When Google expires the saved cookies, YouTube doesn't fail requests: it answers them as a
+// signed-out visitor. Count those answers so authed() can notice. Only YouTube Music web (WEB_REMIX)
+// answers count: it always sends the cookies, while the clients used for streams don't sign in.
+let signedOutHits = 0;
+async function noteSignedOut(res: Response): Promise<void> {
+  try {
+    const ctx = ((await res.json()) as any)?.responseContext;
+    const params: { key: string; value: string }[] = (ctx?.serviceTrackingParams ?? []).flatMap((s: any) => s.params ?? []);
+    const get = (k: string): string | undefined => params.find((p) => p.key === k)?.value;
+    if (get('c') === 'WEB_REMIX' && get('logged_in') === '0') signedOutHits++;
+  } catch {
+    /* not JSON */
+  }
+}
 
 async function create(): Promise<Innertube> {
   const cookie = getCookie();
@@ -81,25 +98,42 @@ export function resetClient(): void {
   expired = false;
 }
 
-/** Wraps authenticated calls: on 401/403-style failures, refresh cookies once and retry. */
+let refreshing: Promise<boolean> | null = null;
+
+/** Refreshes the cookies, one refresh at a time. Once the session is known to be dead, stops trying
+ *  until the user signs in again, and tells the UI so it can say so. */
+async function recover(reason: string): Promise<boolean> {
+  if (expired) return false;
+  refreshing ??= (async () => {
+    log.warn('[ytm] auth failure, refreshing session:', reason);
+    const ok = await refreshSession();
+    resetClient();
+    if (!ok) {
+      expired = true;
+      authEvents.emit('changed');
+    }
+    return ok;
+  })().finally(() => (refreshing = null));
+  return refreshing;
+}
+
+/** Wraps authenticated calls: on 401/403-style failures, or a signed-out answer, refresh the cookies
+ *  once and retry. Signed-out answers are still returned when that fails (public content keeps
+ *  working); calls that need the account fail with SESSION_EXPIRED. */
 async function authed<T>(fn: (c: Innertube) => Promise<T>): Promise<T> {
   const c = await client();
+  const before = signedOutHits;
+  let result: T;
   try {
-    return await fn(c);
+    result = await fn(c);
   } catch (err: any) {
     const msg = String(err?.message ?? err);
-    if (getCookie() && /401|403|sign in|logged in|UNAUTHENTICATED|login required/i.test(msg)) {
-      log.warn('[ytm] auth failure, refreshing session:', msg);
-      const ok = await refreshSession();
-      resetClient();
-      if (!ok) {
-        expired = true;
-        throw new Error('SESSION_EXPIRED');
-      }
-      return fn(await client());
-    }
-    throw err;
+    if (!getCookie() || !/401|403|sign in|logged in|UNAUTHENTICATED|login required/i.test(msg)) throw err;
+    if (!(await recover(msg))) throw new Error('SESSION_EXPIRED');
+    return fn(await client());
   }
+  if (signedOutHits !== before && getCookie() && (await recover('YouTube answered as signed out'))) return fn(await client());
+  return result;
 }
 
 /** YouTube answers a request with dead cookies as a signed-out visitor instead of failing. Turn that
@@ -243,6 +277,9 @@ export async function authState(): Promise<AuthState> {
   try {
     const c = await client();
     if (!c.session.logged_in) return { signedIn: false, expired: true };
+    // Cookies present but rejected: keep the app usable (public content still plays) and show the
+    // "session expired" banner.
+    if (expired) return { signedIn: true, expired: true };
     const accounts = await listAccounts().catch(() => []);
     return { signedIn: true, account: accounts.find((a) => a.selected) ?? accounts[0] };
   } catch (e) {
