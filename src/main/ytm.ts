@@ -4,7 +4,7 @@
 import vm from 'node:vm';
 import { join } from 'node:path';
 import { app } from 'electron';
-import { Innertube, Platform, UniversalCache, YTNodes } from 'youtubei.js';
+import { Innertube, Parser, Platform, UniversalCache, YTNodes } from 'youtubei.js';
 import type {
   AccountChoice,
   ArtistPage,
@@ -100,6 +100,14 @@ async function authed<T>(fn: (c: Innertube) => Promise<T>): Promise<T> {
     }
     throw err;
   }
+}
+
+/** YouTube answers a request with dead cookies as a signed-out visitor instead of failing. Turn that
+ *  into an error authed() recognizes, so it refreshes the session (or reports it expired). */
+function assertSignedIn(data: any): void {
+  if (!getCookie()) return;
+  const params = (data?.responseContext?.serviceTrackingParams ?? []).flatMap((s: any) => s.params ?? []);
+  if (params.find((p: any) => p.key === 'logged_in')?.value === '0') throw new Error('login required: YouTube treated the request as signed out');
 }
 
 // ---------- normalization helpers ----------
@@ -349,15 +357,31 @@ export async function searchSuggestions(query: string): Promise<string[]> {
 
 export async function library(): Promise<LibraryPage> {
   return authed(async (c) => {
-    const lib = await c.music.getLibrary();
+    const res: any = await c.actions.execute('/browse', { browseId: 'FEmusic_library_landing', client: 'YTMUSIC' } as any);
+    assertSignedIn(res.data);
+    // Parsed by hand: youtubei.js's Library throws as soon as the page holds anything but a Grid or
+    // MusicShelf (a signed-out page holds an ItemSection). Take every grid and shelf on the page,
+    // wherever it sits, and ignore the rest.
+    const page: any = Parser.parseResponse(res.data);
     const out: MediaItem[] = [];
-    for (const section of (lib.contents ?? []) as any[]) out.push(...items(section.items ?? section.contents));
-    let cont: any = lib;
-    for (let i = 0; i < 5 && cont.has_continuation; i++) {
-      cont = await cont.getContinuation();
-      out.push(...items(cont.contents?.items ?? cont.contents?.contents));
+    const conts: string[] = [];
+    for (const g of (page.contents_memo?.getType(YTNodes.Grid) ?? []) as any[]) {
+      out.push(...items(g.items));
+      if (typeof g.continuation === 'string') conts.push(g.continuation);
     }
-    const playlists = out.filter((i) => i.kind === 'playlist' || i.kind === 'unknown');
+    for (const sh of (page.contents_memo?.getType(YTNodes.MusicShelf) ?? []) as any[]) {
+      out.push(...items(sh.contents));
+      if (typeof sh.continuation === 'string') conts.push(sh.continuation);
+    }
+    let token: string | undefined = conts[0];
+    for (let i = 0; token && i < 5; i++) {
+      const next: any = await c.actions.execute('/browse', { client: 'YTMUSIC', continuation: token, parse: true } as any);
+      const cc: any = next.continuation_contents;
+      out.push(...items(cc?.items ?? cc?.contents));
+      token = typeof cc?.continuation === 'string' ? cc.continuation : undefined;
+    }
+    const seen = new Set<string>();
+    const playlists = out.filter((i) => (i.kind === 'playlist' || i.kind === 'unknown') && !seen.has(i.id) && (seen.add(i.id), true));
     if (!playlists.some((p) => p.id === 'LM')) playlists.unshift({ kind: 'playlist', id: 'LM', title: 'Liked music', subtitle: 'Auto playlist' });
     return { playlists };
   });

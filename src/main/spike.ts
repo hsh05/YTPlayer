@@ -51,6 +51,13 @@ export async function runSpike(): Promise<void> {
     const lyr = await ytm.lyricsFromYouTube(song.videoId);
     pass('ytLyrics', lyr ? `${lyr.length} chars` : 'none');
 
+    try {
+      const lib = await ytm.library();
+      pass('library', `${lib.playlists.length} playlists: ${lib.playlists.slice(0, 5).map((p) => p.title).join(' | ')}`);
+    } catch (e) {
+      fail('library', String((e as Error).message ?? e));
+    }
+
     // URL longevity: same URL must still serve data after 10+ minutes (only when asked; slow).
     if (process.env.YTP_SPIKE_LONG) {
       await new Promise((r) => setTimeout(r, 11 * 60_000));
