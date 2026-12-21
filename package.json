@@ -1,6 +1,6 @@
 {
   "name": "ytplayer",
-  "version": "0.1.4",
+  "version": "0.1.5",
   "description": "A custom desktop client for YouTube Music",
   "main": "./out/main/index.js",
   "scripts": {
