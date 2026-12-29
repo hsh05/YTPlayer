@@ -45,6 +45,16 @@ const GOOGLE_HOST = /(^|\.)(youtube\.com|google\.com|googleapis\.com|googlevideo
 const guardedFetch: typeof fetch = async (input, init) => {
   const url = new URL(typeof input === 'string' ? input : input instanceof URL ? input.href : input.url);
   if (!GOOGLE_HOST.test(url.hostname)) throw new Error(`Blocked non-Google request from InnerTube client: ${url.hostname}`);
+  // The client keeps the cookies it was created with (and passes them in init, which overrides the
+  // request's own headers); send the renewed ones instead.
+  const cookie = getCookie();
+  if (cookie && init?.headers) {
+    const headers = new Headers(init.headers);
+    if (headers.has('cookie')) {
+      headers.set('cookie', cookie);
+      init = { ...init, headers };
+    }
+  }
   let res: Response;
   if (input instanceof Request) {
     const headers = new Headers(input.headers);

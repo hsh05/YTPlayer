@@ -72,14 +72,13 @@ function PasteSession({ blocked, onBack }: { blocked: boolean; onBack: () => voi
       {blocked && <p className="signin-note">Google blocked sign-in inside the app. Use the session from your normal browser instead. It takes about two minutes, once.</p>}
       <ol>
         <li>
-          In Chrome or Edge, open a <b>private / InPrivate window</b> and go to <b>music.youtube.com</b>. Sign in.
+          Open a <b>private window</b> in <b>Firefox</b> and go to <b>music.youtube.com</b>. Sign in. (Chrome and Edge work too, but may lock the session to that browser, so it can expire here within hours.)
         </li>
         <li>
           Press <kbd>F12</kbd> → <b>Network</b> tab. Type <code>browse</code> in the filter box, then click around YouTube Music (e.g. Library) until a request shows up.
         </li>
         <li>
-          Click that request → <b>Headers</b> → scroll to <b>Request Headers</b>, select everything from there down to the end, and copy it.
-          (Or right-click the request → <b>Copy → Copy as cURL</b>.)
+          Right-click that request → <b>Copy Value → Copy Request Headers</b>. In Chrome or Edge: right-click → <b>Copy → Copy as cURL</b>.
         </li>
         <li>Paste it below and press <b>Sign in</b>.</li>
         <li>

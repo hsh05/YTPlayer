@@ -23,7 +23,7 @@ async function start(): Promise<void> {
   const { registerCoreIpc } = await import('./ipc');
   const { hub } = await import('./player-hub');
   const { warmUpPoToken, disposePoToken } = await import('./potoken');
-  const { refreshSession, getCookie } = await import('./auth');
+  const { startSessionKeepAlive } = await import('./auth');
 
   const { broadcast } = await import('./ipc');
   const { initDiscord, disposeDiscord } = await import('./discord');
@@ -61,12 +61,7 @@ async function start(): Promise<void> {
     win.webContents.once('did-finish-load', () => void import('./devshot').then((m) => m.devShots(win, dir)).finally(() => app.exit(0)));
   }
 
-  // Keep the Google session fresh: once shortly after launch, then every 6 hours.
-  const refresh = (): void => {
-    if (getCookie()) void refreshSession().catch((e) => log.warn('[auth] refresh failed', e));
-  };
-  setTimeout(refresh, 60_000);
-  setInterval(refresh, 6 * 3600_000);
+  startSessionKeepAlive();
 
   app.on('second-instance', () => showMain());
   app.on('activate', () => showMain());

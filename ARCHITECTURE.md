@@ -46,8 +46,9 @@ The owner asked for "OAuth with Google". There are two kinds of OAuth, and neith
   YouTube Music clients and doesn't give consistent results.
 
 So signing in uses Google's own sign-in page inside the app (a dedicated persistent
-Chromium session, `persist:google`, with a desktop Chrome user agent and the "Electron"
-client hints removed). The user types the password and 2FA on Google's page; the app never
+Chromium session, `persist:google`). The sign-in window uses Electron's own user agent:
+claiming to be Chrome while the browser's other signals disagree gets the sign-in rejected.
+Everything else uses a desktop Chrome user agent. The user types the password and 2FA on Google's page; the app never
 sees them. Once `music.youtube.com` loads with `SAPISID` / `__Secure-3PAPISID` cookies
 present, the cookie header is encrypted with `safeStorage` and passed to youtubei.js, which
 signs each request with `SAPISIDHASH`.
@@ -68,10 +69,13 @@ keep rotating the same session; the user must close it without signing out.
 - **Brand accounts and multiple channels:** `account.getInfo(true)` lists every
   account and channel. Choosing one sets `account_index` (authuser) and
   `on_behalf_of_user` (the brand page ID).
-- **Session expiry:** Google rotates some cookies. Every 6 h, and whenever a call fails with
-  an auth error, a hidden window loads music.youtube.com in the same session so Chromium
-  refreshes them, and the app captures them again. If that still fails, the UI shows a
-  "Session expired, sign in again" banner.
+- **Session expiry:** Google's short-lived cookies need renewing about every 10 minutes.
+  `auth.ts` does what an open YouTube tab does: it calls `accounts.youtube.com/RotateCookies`
+  from the `persist:google` session at the interval Google returns, backing off on failure.
+  `ytm.ts` sends the newest cookies with every request. If a call still fails with an auth
+  error, the app renews again and loads music.youtube.com in a hidden window. If that fails
+  too, the UI shows a "Session expired, sign in again" banner. Sessions Chrome has locked to
+  the device (`__Secure-*PSIDRTS` cookies) can't be renewed from a copy.
 - **Cookies only go to Google:** the InnerTube client's `fetch` refuses any host outside
   Google's and YouTube's domains.
 

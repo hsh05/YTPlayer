@@ -27,14 +27,16 @@ and attach `main.log`.
    - If Google shows **"This browser or app may not be secure"**: the window closes by itself after a
      couple of seconds and YTPlayer shows **Use your browser's session** with numbered steps. (You can also
      open it directly with the link under the Sign in button.) Follow the steps:
-     1. Chrome/Edge → new **private / InPrivate** window → music.youtube.com → sign in.
+     1. Firefox (preferred) or Chrome/Edge → new **private** window → music.youtube.com → sign in.
      2. F12 → **Network** → type `browse` in the filter → click **Library** in YouTube Music.
-     3. Click a `browse` request → **Headers** → select from **Request Headers** to the end → copy.
-        (Right-click → **Copy → Copy as cURL** works too.)
+     3. Right-click a `browse` request → **Copy Value → Copy Request Headers**
+        (Chrome/Edge: **Copy → Copy as cURL**).
      4. Paste into YTPlayer → **Sign in**. ✅ "Checking with YouTube…", then your Home loads.
      5. Close the private window **without signing out**.
    - Paste something wrong (e.g. only the first few lines). ✅ A red message explains what's missing, and
      you stay on the sign-in screen.
+   - Leave YTPlayer running for 30 minutes, then open the log (**Settings → Updates & about**).
+     ✅ `[auth] cookies renewed` about every 10 minutes.
    - Restart YTPlayer the next day. ✅ Still signed in.
 2. If you have brand accounts: **Settings → Account → Active account** → switch.
    - ✅ Home and Library reload for that account.

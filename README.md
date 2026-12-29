@@ -67,7 +67,7 @@ Click **Sign in with Google**. Google's own sign-in page opens in a separate win
 
 Google sometimes refuses to let you sign in inside apps. When that happens, YTPlayer switches to **Use your browser's session**. The app shows each step; in short:
 
-1. Open a private window in Chrome or Edge and sign in to music.youtube.com.
+1. Open a private window in Firefox and sign in to music.youtube.com. Chrome and Edge work too, but may lock the session to that browser, so it can expire in YTPlayer within hours.
 2. Open DevTools (F12) and go to the **Network** tab.
 3. Copy the request headers of any request and paste them into YTPlayer.
 4. Close the private window. Don't sign out first.
